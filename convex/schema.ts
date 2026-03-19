@@ -1,5 +1,13 @@
 import { defineSchema, defineTable } from "convex/server"
-import { v } from "convex/values"
+import { v, type Infer } from "convex/values"
+
+const statusValidator = v.union(
+  v.literal("pending"),
+  v.literal("in_progress"),
+  v.literal("done"),
+  v.literal("archived")
+)
+const priorityValidator = v.union(v.literal("low"), v.literal("medium"), v.literal("high"))
 
 export const tables = {
   task: defineTable({
@@ -9,9 +17,9 @@ export const tables = {
     startTime: v.optional(v.number()),
     endTime: v.optional(v.number()),
     isAllDay: v.boolean(),
-    priority: v.union(v.literal("low"), v.literal("medium"), v.literal("high")),
+    priority: priorityValidator,
     tags: v.array(v.string()),
-    status: v.union(v.literal("pending"), v.literal("in_progress"), v.literal("done"), v.literal("archived")),
+    status: statusValidator,
     updatedAt: v.number(),
     userId: v.string(),
   })
@@ -25,3 +33,7 @@ export const tables = {
 const schema = defineSchema(tables)
 
 export default schema
+
+// Types
+export type TaskStatus = Infer<typeof statusValidator>
+export type Priority = Infer<typeof priorityValidator>
