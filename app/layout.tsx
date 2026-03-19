@@ -1,7 +1,6 @@
 import { Geist, Geist_Mono, Roboto_Slab } from "next/font/google"
 import "./globals.css"
 import { cn } from "@/lib/utils"
-import { ConvexClientProvider } from "@/components/provider/ConvexClientProvider"
 import { QueryClientProvider } from "@/components/provider/queryClientProvider"
 import { ThemeProvider } from "@/components/provider/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
@@ -30,14 +29,12 @@ export default function RootLayout({
       className={cn("antialiased", fontSans.variable, fontMono.variable, "font-serif", robotoSlab.variable)}
     >
       <body>
-        <ConvexClientProvider>
+        <ThemeProvider>
           <QueryClientProvider>
-            <ThemeProvider>
-              {children}
-              <Toaster />
-            </ThemeProvider>
+            {children}
+            <Toaster />
           </QueryClientProvider>
-        </ConvexClientProvider>
+        </ThemeProvider>
       </body>
     </html>
   )

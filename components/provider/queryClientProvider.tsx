@@ -1,34 +1,26 @@
 "use client"
 
-import { QueryClient, QueryClientProvider as Provider } from "@tanstack/react-query"
 import { type ReactNode } from "react"
+import { QueryClientProvider as Provider, QueryClient } from "@tanstack/react-query"
+import { ConvexQueryClient } from "@convex-dev/react-query"
+import { ConvexProvider, ConvexReactClient } from "convex/react"
 
-export const createQueryClient = () =>
-  new QueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: 1000 * 60 * 1, // 1 minute
-        gcTime: 1000 * 60 * 5, // 5 minutes
-        refetchOnWindowFocus: false,
-      },
+const convex = new ConvexReactClient(process.env.NEXT_PUBLIC_CONVEX_URL!)
+const convexQueryClient = new ConvexQueryClient(convex)
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      queryKeyHashFn: convexQueryClient.hashFn(),
+      queryFn: convexQueryClient.queryFn(),
     },
-  })
-
-let clientQueryClientSingleton: QueryClient | undefined = undefined
-
-const getQueryClient = () => {
-  if (typeof window === "undefined") {
-    // Server: always make a new query client
-    return createQueryClient()
-  }
-  // Browser: use singleton pattern to keep the same query client
-  clientQueryClientSingleton ??= createQueryClient()
-
-  return clientQueryClientSingleton
-}
-
-export const queryClient = getQueryClient()
+  },
+})
+convexQueryClient.connect(queryClient)
 
 export function QueryClientProvider({ children }: { children: ReactNode }) {
-  return <Provider client={queryClient}>{children}</Provider>
+  return (
+    <ConvexProvider client={convex}>
+      <Provider client={queryClient}>{children}</Provider>
+    </ConvexProvider>
+  )
 }
