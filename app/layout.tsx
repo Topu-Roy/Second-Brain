@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono, Roboto_Slab } from "next/font/google"
 import "./globals.css"
 import { cn } from "@/lib/utils"
+import { Navbar } from "@/components/Navbar"
 import { QueryClientProvider } from "@/components/provider/queryClientProvider"
 import { ThemeProvider } from "@/components/provider/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
@@ -31,6 +32,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <QueryClientProvider>
+            <Navbar />
             {children}
             <Toaster />
           </QueryClientProvider>
