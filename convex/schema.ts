@@ -30,6 +30,45 @@ const spaceTypeValidator = v.union(
   v.literal("freelance"),
   v.literal("other")
 )
+const dayOfWeekValidator = v.union(
+  v.literal("saturday"),
+  v.literal("sunday"),
+  v.literal("monday"),
+  v.literal("tuesday"),
+  v.literal("wednesday"),
+  v.literal("thursday"),
+  v.literal("friday")
+)
+const recurrenceValidator = v.union(
+  v.object({
+    frequency: v.literal("daily"),
+    interval: v.number(),
+    endDate: v.optional(v.number()),
+    maxOccurrences: v.optional(v.number()),
+  }),
+  v.object({
+    frequency: v.literal("weekly"),
+    daysOfWeek: v.array(dayOfWeekValidator),
+    endDate: v.optional(v.number()),
+    maxOccurrences: v.optional(v.number()),
+  }),
+  v.object({
+    frequency: v.literal("monthly"),
+    endDate: v.optional(v.number()),
+    maxOccurrences: v.optional(v.number()),
+  }),
+  v.object({
+    frequency: v.literal("yearly"),
+    endDate: v.optional(v.number()),
+    maxOccurrences: v.optional(v.number()),
+  })
+)
+
+const taskTypeValidator = v.union(
+  v.literal("standalone"), // normal task, no recurring
+  v.literal("template"), // holds the rule, never shown to user
+  v.literal("instance") // generated from template, shown to user
+)
 
 export const tables = {
   space: defineTable({
@@ -84,6 +123,11 @@ export const tables = {
     status: statusValidator,
     order: v.number(),
     updatedAt: v.number(),
+
+    // Recurring
+    taskType: taskTypeValidator,
+    recurringTaskId: v.optional(v.id("task")), // instances only
+    recurrence: v.optional(recurrenceValidator), // template only
   })
     .index("by_userId", ["userId"])
     .index("by_spaceId", ["spaceId"])
@@ -91,6 +135,8 @@ export const tables = {
     .index("by_userId_date", ["userId", "date"])
     .index("by_userId_status", ["userId", "status"])
     .index("by_parentId", ["parentId"])
+    .index("by_userId_taskType", ["userId", "taskType"])
+    .index("by_recurringTaskId", ["recurringTaskId"])
     .searchIndex("search_name", {
       searchField: "name",
       filterFields: ["userId", "status", "priority", "date"],
@@ -120,8 +166,11 @@ const schema = defineSchema(tables)
 export default schema
 
 // Types
-export type TaskStatusUnion = Infer<typeof statusValidator>
-export type PriorityUnion = Infer<typeof priorityValidator>
-export type TaskTimeUnion = Infer<typeof taskTimeValidator>
-export type TagTypeUnion = Infer<typeof tagTypeValidator>
-export type SpaceTypeUnion = Infer<typeof spaceTypeValidator>
+export type TaskStatus = Infer<typeof statusValidator>
+export type Priority = Infer<typeof priorityValidator>
+export type TaskTime = Infer<typeof taskTimeValidator>
+export type TagType = Infer<typeof tagTypeValidator>
+export type SpaceType = Infer<typeof spaceTypeValidator>
+export type TaskTypeValidator = Infer<typeof taskTypeValidator>
+export type DayOfWeekValidator = Infer<typeof dayOfWeekValidator>
+export type RecurrenceValidator = Infer<typeof recurrenceValidator>
