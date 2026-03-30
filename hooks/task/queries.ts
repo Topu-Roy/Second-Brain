@@ -8,19 +8,31 @@ import { convexQuery, useConvexMutation } from "@convex-dev/react-query"
 type TaskStatus = "pending" | "in_progress" | "done" | "archived"
 type Priority = "low" | "medium" | "high"
 
+type TaskTime = { isAllDay: true } | { startTime: number; endTime?: number }
+
+type Recurrence =
+  | { frequency: "daily"; interval?: number; endDate?: number; maxOccurrences?: number }
+  | { frequency: "weekly"; daysOfWeek?: string[]; endDate?: number; maxOccurrences?: number }
+  | { frequency: "monthly"; endDate?: number; maxOccurrences?: number }
+  | { frequency: "yearly"; endDate?: number; maxOccurrences?: number }
+
 interface Task {
   _id: Id<"task">
   name: string
   description?: string
   date: number
-  startTime?: number
-  endTime?: number
-  isAllDay: boolean
+  taskTime: TaskTime
   priority: Priority
-  tags: string[]
   status: TaskStatus
+  order: number
   updatedAt: number
   userId: string
+  goalId?: Id<"goal">
+  spaceId?: Id<"space">
+  parentId?: Id<"task">
+  taskType?: "standalone" | "template" | "instance"
+  recurringTaskId?: Id<"task">
+  recurrence?: Recurrence
 }
 
 export function useListTasksQuery(
@@ -51,9 +63,22 @@ export function useGetTaskQuery(taskId: Id<"task"> | null) {
   })
 }
 
+export function useGetTasksByDateQuery(userId: string, date: number) {
+  return useQuery({
+    ...convexQuery(api.tasks.getTasksByDateRaw, { userId, date }),
+    enabled: !!userId && !!date,
+  })
+}
+
 export function useCreateTaskMutation() {
   return useMutation({
     mutationFn: useConvexMutation(api.tasks.createTask),
+  })
+}
+
+export function useCreateRecurringTaskMutation() {
+  return useMutation({
+    mutationFn: useConvexMutation(api.tasks.createRecurringTask),
   })
 }
 
@@ -63,10 +88,22 @@ export function useUpdateTaskMutation() {
   })
 }
 
+export function useUpdateRecurringTaskMutation() {
+  return useMutation({
+    mutationFn: useConvexMutation(api.tasks.updateRecurringTask),
+  })
+}
+
 export function useDeleteTaskMutation() {
   return useMutation({
     mutationFn: useConvexMutation(api.tasks.deleteTask),
   })
 }
 
-export type { Task, TaskStatus, Priority }
+export function useDeleteRecurringTaskMutation() {
+  return useMutation({
+    mutationFn: useConvexMutation(api.tasks.deleteRecurringTask),
+  })
+}
+
+export type { Task, TaskStatus, Priority, Recurrence }

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Edit, MoreHorizontal, Trash2 } from "lucide-react"
 import { toast } from "sonner"
-import { useDeleteTaskMutation, type Task } from "@/hooks/task/queries"
+import { useDeleteRecurringTaskMutation, useDeleteTaskMutation, type Task } from "@/hooks/task/queries"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,11 +33,19 @@ export function TaskRowActions({ task, refetch }: TaskRowActionsProps) {
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const deleteMutation = useDeleteTaskMutation()
+  const deleteRecurringMutation = useDeleteRecurringTaskMutation()
+
+  const isRecurring = task.taskType === "instance" || task.taskType === "template"
 
   const handleDelete = async () => {
     try {
-      await deleteMutation.mutateAsync({ taskId: task._id })
-      toast.success("Task deleted successfully")
+      if (isRecurring) {
+        await deleteRecurringMutation.mutateAsync({ taskId: task._id })
+        toast.success("Recurring task deleted successfully")
+      } else {
+        await deleteMutation.mutateAsync({ taskId: task._id })
+        toast.success("Task deleted successfully")
+      }
       refetch()
     } catch {
       toast.error("Failed to delete task")
