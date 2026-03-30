@@ -11,7 +11,7 @@ const priorityValidator = v.union(v.literal("low"), v.literal("medium"), v.liter
 const tagTypeValidator = v.union(v.literal("task"), v.literal("goal"), v.literal("note"), v.literal("space"))
 const taskTimeValidator = v.union(
   v.object({ isAllDay: v.literal(true) }),
-  v.object({ isAllDay: v.literal(false), startTime: v.number(), endTime: v.optional(v.number()) })
+  v.object({ startTime: v.number(), endTime: v.optional(v.number()) })
 )
 const spaceTypeValidator = v.union(
   v.literal("personal"),
