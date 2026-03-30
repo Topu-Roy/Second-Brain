@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Calendar, CalendarDays, CalendarRange, Clock, Plus, Repeat } from "lucide-react"
+import { Calendar, Plus, Repeat } from "lucide-react"
 import { toast } from "sonner"
 import {
   useCreateRecurringTaskMutation,
@@ -18,13 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -57,8 +50,6 @@ const DAYS_OF_WEEK = [
   { id: "saturday", label: "Sat" },
 ]
 
-type CreateMode = "single" | "daily" | "weekly" | "monthly" | "yearly"
-
 export function CreateTaskDialog({
   userId,
   onSuccess,
@@ -68,17 +59,13 @@ export function CreateTaskDialog({
 }: CreateTaskDialogProps) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [createMode, setCreateMode] = useState<CreateMode>("single")
+  const [isRecurring, setIsRecurring] = useState(false)
 
   const createMutation = useCreateTaskMutation()
   const createRecurringMutation = useCreateRecurringTaskMutation()
 
   const getInitialDate = () => {
-    const now = new Date()
-    if (createMode === "daily") {
-      return now.toISOString().split("T")[0]
-    }
-    return now.toISOString().split("T")[0]
+    return new Date().toISOString().split("T")[0]
   }
 
   const [formData, setFormData] = useState({
@@ -92,42 +79,13 @@ export function CreateTaskDialog({
     status: "pending" as TaskStatus,
   })
 
-  const getInitialRecurrence = (): {
-    frequency: Frequency
-    interval: number
-    daysOfWeek: DayOfWeek[]
-    endDate: string
-    maxOccurrences: string
-  } => {
-    switch (createMode) {
-      case "daily":
-        return { frequency: "daily", interval: 1, daysOfWeek: [], endDate: "", maxOccurrences: "" }
-      case "weekly":
-        return {
-          frequency: "weekly",
-          interval: 1,
-          daysOfWeek: ["monday", "wednesday", "friday"],
-          endDate: "",
-          maxOccurrences: "",
-        }
-      case "monthly":
-        return { frequency: "monthly", interval: 1, daysOfWeek: [], endDate: "", maxOccurrences: "" }
-      case "yearly":
-        return { frequency: "yearly", interval: 1, daysOfWeek: [], endDate: "", maxOccurrences: "" }
-      default:
-        return {
-          frequency: "weekly",
-          interval: 1,
-          daysOfWeek: ["monday", "wednesday", "friday"],
-          endDate: "",
-          maxOccurrences: "",
-        }
-    }
-  }
-
-  const [recurrence, setRecurrence] = useState(getInitialRecurrence)
-
-  const isRecurring = createMode !== "single"
+  const [recurrence, setRecurrence] = useState({
+    frequency: "daily" as Frequency,
+    interval: 1,
+    daysOfWeek: ["monday", "wednesday", "friday"] as DayOfWeek[],
+    endDate: "",
+    maxOccurrences: "",
+  })
 
   const resetForm = () => {
     setFormData({
@@ -140,22 +98,20 @@ export function CreateTaskDialog({
       priority: "medium",
       status: "pending",
     })
-    setRecurrence(getInitialRecurrence())
-    setCreateMode("single")
+    setRecurrence({
+      frequency: "daily",
+      interval: 1,
+      daysOfWeek: ["monday", "wednesday", "friday"],
+      endDate: "",
+      maxOccurrences: "",
+    })
+    setIsRecurring(false)
   }
 
   const handleOpenChange = (isOpen: boolean) => {
     setOpen(isOpen)
     if (!isOpen) {
       resetForm()
-    }
-  }
-
-  const handleModeChange = (mode: CreateMode) => {
-    setCreateMode(mode)
-    if (mode !== "single") {
-      setFormData(prev => ({ ...prev, date: getInitialDate() }))
-      setRecurrence(getInitialRecurrence())
     }
   }
 
@@ -185,15 +141,7 @@ export function CreateTaskDialog({
         } else if (recurrence.frequency === "weekly") {
           recurrenceData = {
             frequency: "weekly",
-            daysOfWeek: recurrence.daysOfWeek as (
-              | "sunday"
-              | "monday"
-              | "tuesday"
-              | "wednesday"
-              | "thursday"
-              | "friday"
-              | "saturday"
-            )[],
+            daysOfWeek: recurrence.daysOfWeek,
             endDate: recurrence.endDate ? new Date(recurrence.endDate).getTime() : undefined,
             maxOccurrences: recurrence.maxOccurrences ? parseInt(recurrence.maxOccurrences) : undefined,
           }
@@ -246,78 +194,21 @@ export function CreateTaskDialog({
     setLoading(false)
   }
 
-  const getTriggerButton = () => {
-    const label = showLabel ? "Add Task" : ""
-
-    if (isRecurring) {
-      return (
-        <Button variant={triggerVariant} size={triggerSize}>
-          <Plus className="mr-2 h-4 w-4" />
-          {label}
-        </Button>
-      )
-    }
-
-    return (
-      <Button variant={triggerVariant} size={triggerSize}>
-        <Plus className="mr-2 h-4 w-4" />
-        {label}
-      </Button>
-    )
-  }
-
-  const getModeLabel = (): string => {
-    switch (createMode) {
-      case "single":
-        return "Single Task"
-      case "daily":
-        return "Daily"
-      case "weekly":
-        return "Weekly"
-      case "monthly":
-        return "Monthly"
-      case "yearly":
-        return "Yearly"
-      default:
-        return "Create Task"
-    }
-  }
+  const label = showLabel ? "Add Task" : ""
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>{getTriggerButton()}</DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem onClick={() => handleModeChange("single")}>
-            <Calendar className="mr-2 h-4 w-4" />
-            Single Task
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => handleModeChange("daily")}>
-            <Clock className="mr-2 h-4 w-4" />
-            Daily Task
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleModeChange("weekly")}>
-            <CalendarDays className="mr-2 h-4 w-4" />
-            Weekly Task
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleModeChange("monthly")}>
-            <CalendarRange className="mr-2 h-4 w-4" />
-            Monthly Task
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleModeChange("yearly")}>
-            <Calendar className="mr-2 h-4 w-4" />
-            Yearly Task
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Button variant={triggerVariant} size={triggerSize} onClick={() => setOpen(true)}>
+        <Plus className="mr-2 h-4 w-4" />
+        {label}
+      </Button>
 
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {isRecurring && <Repeat className="h-5 w-5" />}
-              {getModeLabel()}
+              {isRecurring ? "Create Recurring Task" : "Create Task"}
             </DialogTitle>
             <DialogDescription>
               {isRecurring
@@ -326,6 +217,19 @@ export function CreateTaskDialog({
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
+            <div className="flex items-center gap-2 border-b pb-4">
+              <input
+                id="isRecurring"
+                type="checkbox"
+                checked={isRecurring}
+                onChange={e => setIsRecurring(e.target.checked)}
+                className="h-4 w-4"
+              />
+              <Label htmlFor="isRecurring" className="text-sm font-normal">
+                Make this a recurring task
+              </Label>
+            </div>
+
             <div className="grid gap-2">
               <Label htmlFor="name">Title</Label>
               <Input
@@ -445,8 +349,22 @@ export function CreateTaskDialog({
 
             {isRecurring && (
               <div className="grid gap-3 border-t pt-3">
-                <div className="flex items-center justify-between">
-                  <Label className="text-sm font-medium">Recurrence Options</Label>
+                <div className="grid gap-2">
+                  <Label htmlFor="frequency">Repeat</Label>
+                  <Select
+                    value={recurrence.frequency}
+                    onValueChange={val => setRecurrence({ ...recurrence, frequency: val as Frequency })}
+                  >
+                    <SelectTrigger id="frequency">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="daily">Daily</SelectItem>
+                      <SelectItem value="weekly">Weekly</SelectItem>
+                      <SelectItem value="monthly">Monthly</SelectItem>
+                      <SelectItem value="yearly">Yearly</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {recurrence.frequency === "daily" && (

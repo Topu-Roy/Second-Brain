@@ -3,8 +3,8 @@
 import { memo, useMemo } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
 import { FileText, Link2, Plus } from "lucide-react"
+import { CreateNoteDialog } from "@/components/note/CreateNoteDialog"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 
 interface Note {
@@ -19,8 +19,9 @@ interface Note {
 
 interface NotesQuickAccessProps {
   notes: Note[]
+  userId: string
   onNoteClick?: (noteId: Id<"note">) => void
-  onNewNote?: () => void
+  onSuccess?: () => void
 }
 
 function formatRelativeTime(timestamp: number): string {
@@ -47,8 +48,9 @@ function getNoteTitle(note: Note): string {
 
 export const NotesQuickAccess = memo(function NotesQuickAccess({
   notes,
+  userId,
   onNoteClick,
-  onNewNote,
+  onSuccess,
 }: NotesQuickAccessProps) {
   const recentNotes = useMemo(() => {
     return [...notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3)
@@ -62,9 +64,13 @@ export const NotesQuickAccess = memo(function NotesQuickAccess({
         </div>
         <Card className="p-4 text-center">
           <p className="text-sm text-muted-foreground">No notes yet</p>
-          <Button variant="outline" size="sm" className="mt-2" onClick={onNewNote}>
-            <Plus className="mr-1 h-4 w-4" /> New note
-          </Button>
+          <CreateNoteDialog
+            userId={userId}
+            onSuccess={onSuccess ?? (() => {})}
+            triggerVariant="outline"
+            triggerSize="sm"
+            showLabel={true}
+          />
         </Card>
       </div>
     )
@@ -74,9 +80,13 @@ export const NotesQuickAccess = memo(function NotesQuickAccess({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Notes</h2>
-        <Button variant="ghost" size="sm" onClick={onNewNote}>
-          <Plus className="mr-1 h-4 w-4" /> New note
-        </Button>
+        <CreateNoteDialog
+          userId={userId}
+          onSuccess={onSuccess ?? (() => {})}
+          triggerVariant="ghost"
+          triggerSize="sm"
+          showLabel={true}
+        />
       </div>
 
       <div className="grid gap-2">

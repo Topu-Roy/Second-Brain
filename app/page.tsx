@@ -162,7 +162,7 @@ export default function Home() {
 
           <GoalsProgressSection goals={filteredGoals} />
 
-          <NotesQuickAccess notes={filteredNotes} />
+          <NotesQuickAccess notes={filteredNotes} userId={userId} onSuccess={refreshData} />
 
           <PriorityInbox tasks={filteredUnscheduled} onSuccess={refreshData} />
         </>
