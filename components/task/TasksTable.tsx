@@ -1,5 +1,6 @@
 "use client"
 
+import { memo, useMemo } from "react"
 import {
   taskLimitAtom,
   taskPageAtom,
@@ -37,6 +38,9 @@ const statusConfig = {
   archived: { label: "Archived", variant: "outline" as const },
 }
 
+const formatDate = (timestamp: number) => dayjs(timestamp).format("MMM D, YYYY")
+const formatTime = (timestamp: number) => dayjs(timestamp).format("h:mm A")
+
 function getTaskTimes(task: Task): { isAllDay: boolean; startTime?: number; endTime?: number } {
   const tt = task.taskTime as { isAllDay?: boolean; startTime?: number; endTime?: number }
   if (tt.isAllDay) {
@@ -69,6 +73,94 @@ function getRecurrenceLabel(recurrence: Task["recurrence"]): string {
   }
 }
 
+interface TaskRowProps {
+  task: Task
+  refetch: () => void
+}
+
+const TaskRow = memo(function TaskRow({ task, refetch }: TaskRowProps) {
+  const { isAllDay, startTime, endTime } = getTaskTimes(task)
+  const isRecurring = task.taskType === "instance" || task.taskType === "template"
+  const priority = priorityConfig[task.priority]
+  const status = statusConfig[task.status]
+
+  return (
+    <TableRow>
+      <TableCell>
+        <div className="flex items-center gap-2">
+          {isRecurring && (
+            <div className="relative" title={getRecurrenceLabel(task.recurrence)}>
+              <Repeat className="h-4 w-4 text-muted-foreground" />
+            </div>
+          )}
+          <div className="font-medium">{task.name}</div>
+        </div>
+        {task.description && (
+          <div className="max-w-[250px] truncate text-sm text-muted-foreground">{task.description}</div>
+        )}
+        {isRecurring && task.recurrence && (
+          <div className="mt-1 text-xs text-muted-foreground">{getRecurrenceLabel(task.recurrence)}</div>
+        )}
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-1 text-sm">
+          <Calendar className="h-3 w-3 text-muted-foreground" />
+          {formatDate(task.date)}
+        </div>
+        <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+          <Clock className="h-3 w-3" />
+          {isAllDay ? (
+            "All day"
+          ) : startTime ? (
+            <>
+              {formatTime(startTime)}
+              {endTime && ` - ${formatTime(endTime)}`}
+            </>
+          ) : (
+            "No time set"
+          )}
+        </div>
+      </TableCell>
+      <TableCell>
+        <Badge variant={priority.variant}>{priority.label}</Badge>
+      </TableCell>
+      <TableCell>
+        <Badge variant={status.variant}>{status.label}</Badge>
+      </TableCell>
+      <TableCell className="text-right">
+        <TaskRowActions task={task} refetch={refetch} />
+      </TableCell>
+    </TableRow>
+  )
+})
+
+TaskRow.displayName = "TaskRow"
+
+const TABLE_HEADERS = (
+  <>
+    <TableHead>Task</TableHead>
+    <TableHead>Date & Time</TableHead>
+    <TableHead>Priority</TableHead>
+    <TableHead>Status</TableHead>
+    <TableHead className="text-right">Actions</TableHead>
+  </>
+)
+
+const STATUS_OPTIONS = [
+  { value: "all", label: "All Status" },
+  { value: "pending", label: "Pending" },
+  { value: "in_progress", label: "In Progress" },
+  { value: "done", label: "Done" },
+  { value: "archived", label: "Archived" },
+]
+
+const PRIORITY_OPTIONS = [
+  { value: "all", label: "All Priority" },
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+]
+
 export function TasksTable({ userId }: TasksTableProps) {
   const limit = useAtomValue(taskLimitAtom)
   const [page, setPage] = useAtom(taskPageAtom)
@@ -76,7 +168,8 @@ export function TasksTable({ userId }: TasksTableProps) {
   const [statusFilter, setStatusFilter] = useAtom(taskStatusFilterAtom)
   const [priorityFilter, setPriorityFilter] = useAtom(taskPriorityFilterAtom)
 
-  const skip = (page - 1) * limit
+  const skip = useMemo(() => (page - 1) * limit, [page, limit])
+
   const {
     data: result,
     isPending,
@@ -90,12 +183,12 @@ export function TasksTable({ userId }: TasksTableProps) {
     priorityFilter ?? undefined
   )
 
-  const tasks: Task[] = result?.tasks ?? []
+  const tasks: Task[] = useMemo(() => result?.tasks ?? [], [result?.tasks])
   const total = result?.total ?? 0
-  const totalPages = Math.ceil(total / limit)
+  const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit])
 
-  const formatDate = (timestamp: number) => dayjs(timestamp).format("MMM D, YYYY")
-  const formatTime = (timestamp: number) => dayjs(timestamp).format("h:mm A")
+  const handleStatusChange = (val: string) => setStatusFilter(val === "all" ? null : val)
+  const handlePriorityChange = (val: string) => setPriorityFilter(val === "all" ? null : val)
 
   return (
     <Card>
@@ -111,30 +204,28 @@ export function TasksTable({ userId }: TasksTableProps) {
             onChange={e => setSearch(e.target.value)}
             className="max-w-xs"
           />
-          <Select value={statusFilter ?? "all"} onValueChange={val => setStatusFilter(val === "all" ? null : val)}>
+          <Select value={statusFilter ?? "all"} onValueChange={handleStatusChange}>
             <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="in_progress">In Progress</SelectItem>
-              <SelectItem value="done">Done</SelectItem>
-              <SelectItem value="archived">Archived</SelectItem>
+              {STATUS_OPTIONS.map(opt => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
-          <Select
-            value={priorityFilter ?? "all"}
-            onValueChange={val => setPriorityFilter(val === "all" ? null : val)}
-          >
+          <Select value={priorityFilter ?? "all"} onValueChange={handlePriorityChange}>
             <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Priority" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Priority</SelectItem>
-              <SelectItem value="low">Low</SelectItem>
-              <SelectItem value="medium">Medium</SelectItem>
-              <SelectItem value="high">High</SelectItem>
+              {PRIORITY_OPTIONS.map(opt => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -142,13 +233,7 @@ export function TasksTable({ userId }: TasksTableProps) {
         <div className="rounded-md border">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Task</TableHead>
-                <TableHead>Date & Time</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
+              <TableRow>{TABLE_HEADERS}</TableRow>
             </TableHeader>
             <TableBody>
               {isPending ? (
@@ -170,67 +255,7 @@ export function TasksTable({ userId }: TasksTableProps) {
                   </TableCell>
                 </TableRow>
               ) : (
-                tasks.map(task => {
-                  const { isAllDay, startTime, endTime } = getTaskTimes(task)
-                  const isRecurring = task.taskType === "instance" || task.taskType === "template"
-
-                  return (
-                    <TableRow key={task._id} className="group">
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {isRecurring && (
-                            <div className="relative" title={getRecurrenceLabel(task.recurrence)}>
-                              <Repeat className="h-4 w-4 text-muted-foreground" />
-                            </div>
-                          )}
-                          <div className="font-medium">{task.name}</div>
-                        </div>
-                        {task.description && (
-                          <div className="max-w-[250px] truncate text-sm text-muted-foreground">
-                            {task.description}
-                          </div>
-                        )}
-                        {isRecurring && task.recurrence && (
-                          <div className="mt-1 text-xs text-muted-foreground">
-                            {getRecurrenceLabel(task.recurrence)}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1 text-sm">
-                          <Calendar className="h-3 w-3 text-muted-foreground" />
-                          {formatDate(task.date)}
-                        </div>
-                        <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                          <Clock className="h-3 w-3" />
-                          {isAllDay ? (
-                            "All day"
-                          ) : startTime ? (
-                            <>
-                              {formatTime(startTime)}
-                              {endTime && ` - ${formatTime(endTime)}`}
-                            </>
-                          ) : (
-                            "No time set"
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={priorityConfig[task.priority].variant}>
-                          {priorityConfig[task.priority].label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={statusConfig[task.status].variant}>
-                          {statusConfig[task.status].label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <TaskRowActions task={task} refetch={refetch} />
-                      </TableCell>
-                    </TableRow>
-                  )
-                })
+                tasks.map(task => <TaskRow key={task._id} task={task} refetch={refetch} />)
               )}
             </TableBody>
           </Table>

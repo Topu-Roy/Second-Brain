@@ -1,0 +1,160 @@
+"use client"
+
+import { memo, useState } from "react"
+import { type Id } from "@/convex/_generated/dataModel"
+import { Calendar, Check, Folder, Inbox, Trash2 } from "lucide-react"
+import { useDeleteTaskMutation, useUpdateTaskMutation } from "@/hooks/task/queries"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+
+type Priority = "low" | "medium" | "high"
+type TaskStatus = "pending" | "in_progress" | "done" | "archived"
+
+interface Task {
+  _id: Id<"task">
+  name: string
+  description?: string
+  date: number
+  priority: Priority
+  status: TaskStatus
+  spaceId?: Id<"space">
+  goalId?: Id<"goal">
+}
+
+interface PriorityInboxProps {
+  tasks: Task[]
+  onTaskClick?: (taskId: Id<"task">) => void
+  onSchedule?: (taskId: Id<"task">) => void
+  onAssignSpace?: (taskId: Id<"task">) => void
+  onSuccess?: () => void
+}
+
+const priorityColors: Record<Priority, string> = {
+  low: "bg-blue-500",
+  medium: "bg-yellow-500",
+  high: "bg-red-500",
+}
+
+export const PriorityInbox = memo(function PriorityInbox({
+  tasks,
+  onTaskClick,
+  onSchedule,
+  onAssignSpace,
+  onSuccess,
+}: PriorityInboxProps) {
+  const [expandedTaskId, setExpandedTaskId] = useState<Id<"task"> | null>(null)
+  const updateTask = useUpdateTaskMutation()
+  const deleteTask = useDeleteTaskMutation()
+
+  const handleToggleComplete = async (task: Task) => {
+    const newStatus: TaskStatus = task.status === "done" ? "pending" : "done"
+    await updateTask.mutateAsync({ taskId: task._id, status: newStatus })
+    onSuccess?.()
+  }
+
+  const handleDelete = async (taskId: Id<"task">) => {
+    await deleteTask.mutateAsync({ taskId })
+    onSuccess?.()
+  }
+
+  const toggleExpand = (taskId: Id<"task">) => {
+    setExpandedTaskId(prev => (prev === taskId ? null : taskId))
+  }
+
+  const unscheduledTasks = tasks.filter(
+    t => !t.spaceId && !t.goalId && t.status !== "done" && t.status !== "archived"
+  )
+
+  if (unscheduledTasks.length === 0) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold">Needs attention</h2>
+          <Badge variant="secondary" className="bg-green-100 text-green-700">
+            <Check className="mr-1 h-3 w-3" /> All organized
+          </Badge>
+        </div>
+        <div className="rounded-lg border border-dashed p-8 text-center">
+          <Inbox className="mx-auto h-8 w-8 text-muted-foreground" />
+          <p className="mt-2 text-sm text-muted-foreground">Everything is organized ✓</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <h2 className="text-lg font-semibold">Needs attention</h2>
+        {unscheduledTasks.length > 0 && <Badge variant="secondary">{unscheduledTasks.length} unscheduled</Badge>}
+      </div>
+
+      <div className="space-y-2">
+        {unscheduledTasks.map(task => (
+          <div key={task._id} className="group relative rounded-lg border p-3 transition-colors hover:bg-muted/50">
+            <div className="flex cursor-pointer items-start gap-3" onClick={() => toggleExpand(task._id)}>
+              <div
+                onClick={e => {
+                  e.stopPropagation()
+                  handleToggleComplete(task)
+                }}
+              >
+                <Checkbox checked={task.status === "done"} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`truncate ${task.status === "done" ? "text-muted-foreground line-through" : ""}`}
+                  >
+                    {task.name}
+                  </span>
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${priorityColors[task.priority]}`} />
+                </div>
+                {expandedTaskId === task._id && task.description && (
+                  <p className="mt-1 text-sm text-muted-foreground">{task.description}</p>
+                )}
+              </div>
+            </div>
+
+            {expandedTaskId === task._id && (
+              <div className="mt-3 flex gap-2 pl-8">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={e => {
+                    e.stopPropagation()
+                    onSchedule?.(task._id)
+                  }}
+                >
+                  <Calendar className="mr-1 h-3 w-3" /> Schedule
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={e => {
+                    e.stopPropagation()
+                    onAssignSpace?.(task._id)
+                  }}
+                >
+                  <Folder className="mr-1 h-3 w-3" /> Assign space
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-destructive hover:text-destructive"
+                  onClick={e => {
+                    e.stopPropagation()
+                    handleDelete(task._id)
+                  }}
+                >
+                  <Trash2 className="mr-1 h-3 w-3" /> Delete
+                </Button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+})

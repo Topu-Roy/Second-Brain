@@ -10,7 +10,10 @@
 
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
+import type * as goals from "../goals.js";
 import type * as http from "../http.js";
+import type * as notes from "../notes.js";
+import type * as spaces from "../spaces.js";
 import type * as tasks from "../tasks.js";
 
 import type {
@@ -22,7 +25,10 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   crons: typeof crons;
+  goals: typeof goals;
   http: typeof http;
+  notes: typeof notes;
+  spaces: typeof spaces;
   tasks: typeof tasks;
 }>;
 
