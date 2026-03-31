@@ -80,7 +80,9 @@ export function NoteCard({ note, onDelete, onEdit }: NoteCardProps) {
           <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1">
             <h3 className="truncate font-medium">{getNoteTitle(note)}</h3>
-            {getNotePreview(note) && <p className="mt-1 text-sm text-muted-foreground">{getNotePreview(note)}</p>}
+            {getNotePreview(note) ? (
+              <p className="mt-1 text-sm text-muted-foreground">{getNotePreview(note)}</p>
+            ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />
