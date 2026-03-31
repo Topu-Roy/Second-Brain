@@ -41,7 +41,7 @@ export function SessionManagement({
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       {/* Current Session Section */}
-      {currentSession && (
+      {currentSession ? (
         <section>
           <div className="mb-4">
             <div className="flex items-center justify-between">
@@ -54,7 +54,7 @@ export function SessionManagement({
           </div>
           <SessionCard session={currentSession} isCurrentSession />
         </section>
-      )}
+      ) : null}
 
       {/* Other Sessions Section */}
       <section>
@@ -67,7 +67,7 @@ export function SessionManagement({
                 : "No other active sessions"}
             </p>
           </div>
-          {otherSessions.length > 0 && (
+          {otherSessions.length > 0 ? (
             <Button variant="destructive" size="sm" onClick={handleRevokeOtherSessions}>
               {revokeSessions.isPending ? (
                 <Spinner />
@@ -78,7 +78,7 @@ export function SessionManagement({
                 </>
               )}
             </Button>
-          )}
+          ) : null}
         </div>
 
         {otherSessions.length === 0 ? (
@@ -151,11 +151,11 @@ function SessionCard({ session, isCurrentSession = false }: { session: Session; 
           <div className="flex-1 space-y-2">
             <div className="flex items-center gap-2">
               <h3 className="font-medium">{getBrowserInformation()}</h3>
-              {isCurrentSession && (
+              {isCurrentSession ? (
                 <Badge variant="secondary" className="text-xs">
                   Current
                 </Badge>
-              )}
+              ) : null}
             </div>
             <div className="space-y-1 text-sm text-muted-foreground">
               <p>Created: {formatDate(session.createdAt)}</p>
@@ -163,7 +163,7 @@ function SessionCard({ session, isCurrentSession = false }: { session: Session; 
             </div>
           </div>
         </div>
-        {!isCurrentSession && (
+        {!isCurrentSession ? (
           <Button
             variant="ghost"
             size="icon"
@@ -179,7 +179,7 @@ function SessionCard({ session, isCurrentSession = false }: { session: Session; 
               </>
             )}
           </Button>
-        )}
+        ) : null}
       </div>
     </div>
   )

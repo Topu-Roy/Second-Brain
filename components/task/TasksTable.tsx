@@ -1,6 +1,5 @@
 "use client"
 
-import { memo, useMemo } from "react"
 import {
   taskLimitAtom,
   taskPageAtom,
@@ -21,7 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { CreateTaskDialog } from "./CreateTaskDialog"
 import { TaskRowActions } from "./TaskRowActions"
 
-interface TasksTableProps {
+type TasksTableProps = {
   userId: string
 }
 
@@ -73,12 +72,12 @@ function getRecurrenceLabel(recurrence: Task["recurrence"]): string {
   }
 }
 
-interface TaskRowProps {
+type TaskRowProps = {
   task: Task
   refetch: () => void
 }
 
-const TaskRow = memo(function TaskRow({ task, refetch }: TaskRowProps) {
+function TaskRow({ task, refetch }: TaskRowProps) {
   const { isAllDay, startTime, endTime } = getTaskTimes(task)
   const isRecurring = task.taskType === "instance" || task.taskType === "template"
   const priority = priorityConfig[task.priority]
@@ -88,19 +87,19 @@ const TaskRow = memo(function TaskRow({ task, refetch }: TaskRowProps) {
     <TableRow>
       <TableCell>
         <div className="flex items-center gap-2">
-          {isRecurring && (
+          {isRecurring ? (
             <div className="relative" title={getRecurrenceLabel(task.recurrence)}>
               <Repeat className="h-4 w-4 text-muted-foreground" />
             </div>
-          )}
+          ) : null}
           <div className="font-medium">{task.name}</div>
         </div>
-        {task.description && (
+        {task.description ? (
           <div className="max-w-[250px] truncate text-sm text-muted-foreground">{task.description}</div>
-        )}
-        {isRecurring && task.recurrence && (
+        ) : null}
+        {isRecurring && task.recurrence ? (
           <div className="mt-1 text-xs text-muted-foreground">{getRecurrenceLabel(task.recurrence)}</div>
-        )}
+        ) : null}
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-1 text-sm">
@@ -114,7 +113,7 @@ const TaskRow = memo(function TaskRow({ task, refetch }: TaskRowProps) {
           ) : startTime ? (
             <>
               {formatTime(startTime)}
-              {endTime && ` - ${formatTime(endTime)}`}
+              {endTime ? ` - ${formatTime(endTime)}` : null}
             </>
           ) : (
             "No time set"
@@ -132,9 +131,7 @@ const TaskRow = memo(function TaskRow({ task, refetch }: TaskRowProps) {
       </TableCell>
     </TableRow>
   )
-})
-
-TaskRow.displayName = "TaskRow"
+}
 
 const TABLE_HEADERS = (
   <>
@@ -168,7 +165,7 @@ export function TasksTable({ userId }: TasksTableProps) {
   const [statusFilter, setStatusFilter] = useAtom(taskStatusFilterAtom)
   const [priorityFilter, setPriorityFilter] = useAtom(taskPriorityFilterAtom)
 
-  const skip = useMemo(() => (page - 1) * limit, [page, limit])
+  const skip = (page - 1) * limit
 
   const {
     data: result,
@@ -183,9 +180,9 @@ export function TasksTable({ userId }: TasksTableProps) {
     priorityFilter ?? undefined
   )
 
-  const tasks: Task[] = useMemo(() => result?.tasks ?? [], [result?.tasks])
+  const tasks: Task[] = result?.tasks ?? []
   const total = result?.total ?? 0
-  const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit])
+  const totalPages = Math.ceil(total / limit)
 
   const handleStatusChange = (val: string) => setStatusFilter(val === "all" ? null : val)
   const handlePriorityChange = (val: string) => setPriorityFilter(val === "all" ? null : val)
@@ -194,7 +191,7 @@ export function TasksTable({ userId }: TasksTableProps) {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Tasks</CardTitle>
-        {userId && <CreateTaskDialog userId={userId} onSuccess={() => refetch()} />}
+        {userId ? <CreateTaskDialog userId={userId} onSuccess={() => refetch()} /> : null}
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -261,7 +258,7 @@ export function TasksTable({ userId }: TasksTableProps) {
           </Table>
         </div>
 
-        {tasks.length > 0 && (
+        {tasks.length > 0 ? (
           <div className="flex items-center justify-between">
             <div className="text-sm text-muted-foreground">
               Showing {Math.min(skip + 1, total)} to {Math.min(skip + limit, total)} of {total} tasks
@@ -288,7 +285,7 @@ export function TasksTable({ userId }: TasksTableProps) {
               </Button>
             </div>
           </div>
-        )}
+        ) : null}
       </CardContent>
     </Card>
   )

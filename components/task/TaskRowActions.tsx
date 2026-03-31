@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { EditTaskDialog } from "./EditTaskDialog"
 
-interface TaskRowActionsProps {
+type TaskRowActionsProps = {
   task: Task
   refetch: () => void
 }

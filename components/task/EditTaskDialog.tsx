@@ -25,7 +25,7 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
-interface EditTaskDialogProps {
+type EditTaskDialogProps = {
   task: Task
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -328,7 +328,7 @@ export function EditTaskDialog({ task, open, onOpenChange, onSuccess }: EditTask
               </div>
             </div>
 
-            {isRecurring && (
+            {isRecurring ? (
               <div className="grid gap-3 border-t pt-3">
                 <button
                   type="button"
@@ -342,7 +342,7 @@ export function EditTaskDialog({ task, open, onOpenChange, onSuccess }: EditTask
                   <span>{showAdvanced ? "−" : "+"}</span>
                 </button>
 
-                {showAdvanced && (
+                {showAdvanced ? (
                   <>
                     <div className="grid gap-2 pl-2">
                       <Label className="text-xs text-muted-foreground">Apply changes to</Label>
@@ -372,9 +372,9 @@ export function EditTaskDialog({ task, open, onOpenChange, onSuccess }: EditTask
                       </RadioGroup>
                     </div>
 
-                    {editMode !== "just_this" && (
+                    {editMode !== "just_this" ? (
                       <>
-                        {recurrence.frequency === "weekly" && (
+                        {recurrence.frequency === "weekly" ? (
                           <div className="grid gap-2 pl-2">
                             <Label className="text-xs text-muted-foreground">Repeat on</Label>
                             <div className="flex gap-1">
@@ -394,7 +394,7 @@ export function EditTaskDialog({ task, open, onOpenChange, onSuccess }: EditTask
                               ))}
                             </div>
                           </div>
-                        )}
+                        ) : null}
 
                         <div className="grid gap-2 pl-2">
                           <Label htmlFor="edit-endDate" className="text-xs text-muted-foreground">
@@ -408,11 +408,11 @@ export function EditTaskDialog({ task, open, onOpenChange, onSuccess }: EditTask
                           />
                         </div>
                       </>
-                    )}
+                    ) : null}
                   </>
-                )}
+                ) : null}
               </div>
-            )}
+            ) : null}
           </div>
           <DialogFooter className="flex items-center justify-between">
             {isRecurring ? (

@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
-interface CreateTaskDialogProps {
+type CreateTaskDialogProps = {
   userId: string
   onSuccess: () => void
   triggerVariant?: "default" | "outline" | "ghost"
@@ -207,7 +207,7 @@ export function CreateTaskDialog({
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              {isRecurring && <Repeat className="h-5 w-5" />}
+              {isRecurring ? <Repeat className="h-5 w-5" /> : null}
               {isRecurring ? "Create Recurring Task" : "Create Task"}
             </DialogTitle>
             <DialogDescription>
@@ -242,7 +242,7 @@ export function CreateTaskDialog({
               />
             </div>
 
-            {isRecurring && recurrence.frequency === "weekly" && (
+            {isRecurring && recurrence.frequency === "weekly" ? (
               <div className="grid gap-2">
                 <Label>Repeat on</Label>
                 <div className="flex flex-wrap gap-1.5">
@@ -262,7 +262,7 @@ export function CreateTaskDialog({
                   ))}
                 </div>
               </div>
-            )}
+            ) : null}
 
             <div className="grid gap-2">
               <Label htmlFor="date">{isRecurring ? "Start date" : "Date"}</Label>
@@ -347,7 +347,7 @@ export function CreateTaskDialog({
               </div>
             </div>
 
-            {isRecurring && (
+            {isRecurring ? (
               <div className="grid gap-3 border-t pt-3">
                 <div className="grid gap-2">
                   <Label htmlFor="frequency">Repeat</Label>
@@ -367,7 +367,7 @@ export function CreateTaskDialog({
                   </Select>
                 </div>
 
-                {recurrence.frequency === "daily" && (
+                {recurrence.frequency === "daily" ? (
                   <div className="grid gap-2">
                     <Label htmlFor="interval" className="text-xs text-muted-foreground">
                       Repeat every
@@ -384,7 +384,7 @@ export function CreateTaskDialog({
                       <span className="text-sm text-muted-foreground">day(s)</span>
                     </div>
                   </div>
-                )}
+                ) : null}
 
                 <div className="grid gap-2">
                   <Label htmlFor="endDate" className="text-xs text-muted-foreground">
@@ -399,7 +399,7 @@ export function CreateTaskDialog({
                   />
                 </div>
               </div>
-            )}
+            ) : null}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>

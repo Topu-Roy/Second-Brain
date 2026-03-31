@@ -25,7 +25,7 @@ interface User {
   banned?: boolean | null
 }
 
-interface EditUserDialogProps {
+type EditUserDialogProps = {
   user: User
   open: boolean
   onOpenChange: (open: boolean) => void
