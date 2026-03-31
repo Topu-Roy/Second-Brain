@@ -1,10 +1,9 @@
 "use client"
 
-import { useMemo } from "react"
 import { AlertCircle } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
 
-interface TodayOverviewProps {
+type TodayOverviewProps = {
   totalTasks: number
   completedTasks: number
   overdueCount: number
@@ -19,10 +18,7 @@ export function TodayOverview({
   highPriorityPending,
   isLoading,
 }: TodayOverviewProps) {
-  const progress = useMemo(() => {
-    if (totalTasks === 0) return 0
-    return (completedTasks / totalTasks) * 100
-  }, [totalTasks, completedTasks])
+  const progress = totalTasks === 0 ? 0 : (completedTasks / totalTasks) * 100
 
   if (isLoading) {
     return (
@@ -78,19 +74,19 @@ export function TodayOverview({
         <p className="text-lg font-medium">
           {completedTasks} of {totalTasks} tasks done
         </p>
-        {highPriorityPending > 0 && (
+        {highPriorityPending > 0 ? (
           <p className="flex items-center gap-1 text-sm text-orange-500">
             <AlertCircle className="h-3 w-3" />
             {highPriorityPending} high priority task needs attention
           </p>
-        )}
+        ) : null}
       </div>
 
-      {overdueCount > 0 && (
+      {overdueCount > 0 ? (
         <div className="rounded-full bg-destructive/10 px-3 py-1 text-sm font-medium text-destructive">
           {overdueCount} overdue
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

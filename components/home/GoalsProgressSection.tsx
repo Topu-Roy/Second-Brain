@@ -1,9 +1,8 @@
 "use client"
 
-import { memo, useMemo, useState } from "react"
+import { useState } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
 import { ChevronRight, Target } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -27,7 +26,7 @@ interface Goal {
   progress?: number
 }
 
-interface GoalsProgressSectionProps {
+type GoalsProgressSectionProps = {
   goals: Goal[]
   onGoalClick?: (goalId: Id<"goal">) => void
   onAddTask?: (goalId: Id<"goal">) => void
@@ -83,24 +82,16 @@ function GoalsSkeleton() {
   )
 }
 
-export const GoalsProgressSection = memo(function GoalsProgressSection({
-  goals,
-  onGoalClick,
-  onAddTask,
-  isLoading,
-}: GoalsProgressSectionProps) {
+export function GoalsProgressSection({ goals, onGoalClick, onAddTask, isLoading }: GoalsProgressSectionProps) {
   const [expandedGoalId, setExpandedGoalId] = useState<Id<"goal"> | null>(null)
 
   if (isLoading) {
     return <GoalsSkeleton />
   }
 
-  const activeGoals = useMemo(
-    () => goals.filter(g => g.status !== "done" && g.status !== "archived").slice(0, 3),
-    [goals]
-  )
+  const activeGoals = goals.filter(g => g.status !== "done" && g.status !== "archived").slice(0, 3)
 
-  const toggleExpand = (goalId: Id<"goal">) => {
+  function toggleExpand(goalId: Id<"goal">) {
     setExpandedGoalId(prev => (prev === goalId ? null : goalId))
   }
 
@@ -140,11 +131,11 @@ export const GoalsProgressSection = memo(function GoalsProgressSection({
                   <span className="font-medium">{goal.name}</span>
                   <span className={`h-2 w-2 rounded-full ${priorityColors[goal.priority]}`} />
                 </div>
-                {daysRemaining !== null && (
+                {daysRemaining !== null ? (
                   <span className={`text-sm ${getDaysRemainingColor(daysRemaining)}`}>
                     {daysRemaining} days left
                   </span>
-                )}
+                ) : null}
               </div>
 
               <div className="mt-3 space-y-2">
@@ -157,7 +148,7 @@ export const GoalsProgressSection = memo(function GoalsProgressSection({
                 <Progress value={progressPercent} className="h-2" />
               </div>
 
-              {(goal.totalTasks ?? 0) === 0 && (
+              {(goal.totalTasks ?? 0) === 0 ? (
                 <p
                   className="mt-2 text-sm text-muted-foreground"
                   onClick={e => {
@@ -167,15 +158,15 @@ export const GoalsProgressSection = memo(function GoalsProgressSection({
                 >
                   No tasks yet — <span className="cursor-pointer text-primary hover:underline">add one</span>
                 </p>
-              )}
+              ) : null}
 
-              {expandedGoalId === goal._id && goal.description && (
+              {expandedGoalId === goal._id && goal.description ? (
                 <p className="mt-3 text-sm text-muted-foreground">{goal.description}</p>
-              )}
+              ) : null}
             </Card>
           )
         })}
       </div>
     </div>
   )
-})
+}

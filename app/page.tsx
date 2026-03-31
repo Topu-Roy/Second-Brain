@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { type Id } from "@/convex/_generated/dataModel"
 import { authClient } from "@/lib/auth-client"
@@ -46,57 +46,44 @@ export default function Home() {
 
   const isLoading = sessionPending
 
-  const refreshTasks = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.listTasks"] })
-    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getTodayTasks"] })
-    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getUpcomingDaysTasks"] })
-    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getUnscheduledTasks"] })
-    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getOverdueTasks"] })
-  }, [queryClient])
+  function refreshTasks() {
+    queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.listTasks"] })
+    queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getTodayTasks"] })
+    queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getUpcomingDaysTasks"] })
+    queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getUnscheduledTasks"] })
+    queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getOverdueTasks"] })
+  }
 
-  const refreshNotes = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.notes.listNotes"] })
-  }, [queryClient])
+  function refreshNotes() {
+    queryClient.invalidateQueries({ queryKey: ["convex-query:api.notes.listNotes"] })
+  }
 
-  const todayTasks = useMemo(() => todayTasksData ?? [], [todayTasksData])
-  const upcomingTasks = useMemo(() => upcomingTasksData ?? [], [upcomingTasksData])
-  const unscheduledTasks = useMemo(() => unscheduledTasksData ?? [], [unscheduledTasksData])
-  const overdueTasks = useMemo(() => overdueTasksData ?? [], [overdueTasksData])
-  const goals = useMemo(() => goalsData ?? [], [goalsData])
-  const notes = useMemo(() => notesData ?? [], [notesData])
+  const todayTasks = todayTasksData ?? []
+  const upcomingTasks = upcomingTasksData ?? []
+  const unscheduledTasks = unscheduledTasksData ?? []
+  const overdueTasks = overdueTasksData ?? []
+  const goals = goalsData ?? []
+  const notes = notesData ?? []
 
-  const filteredGoals = useMemo(() => {
-    if (!selectedSpaceId) return goals
-    return goals.filter(g => g.spaceId === selectedSpaceId)
-  }, [goals, selectedSpaceId])
+  const filteredGoals = selectedSpaceId ? goals.filter(g => g.spaceId === selectedSpaceId) : goals
+  const filteredNotes = selectedSpaceId ? notes.filter(n => n.spaceId === selectedSpaceId) : notes
+  const filteredUnscheduled = selectedSpaceId
+    ? unscheduledTasks.filter(t => t.spaceId === selectedSpaceId)
+    : unscheduledTasks
 
-  const filteredNotes = useMemo(() => {
-    if (!selectedSpaceId) return notes
-    return notes.filter(n => n.spaceId === selectedSpaceId)
-  }, [notes, selectedSpaceId])
+  const todayOverviewData = {
+    total: todayTasks.length,
+    completed: todayTasks.filter(t => t.status === "done").length,
+    overdue: overdueTasks.length,
+    highPriority: todayTasks.filter(t => t.priority === "high" && t.status !== "done").length,
+  }
 
-  const filteredUnscheduled = useMemo(() => {
-    if (!selectedSpaceId) return unscheduledTasks
-    return unscheduledTasks.filter(t => t.spaceId === selectedSpaceId)
-  }, [unscheduledTasks, selectedSpaceId])
-
-  const todayOverviewData = useMemo(() => {
-    const total = todayTasks.length
-    const completed = todayTasks.filter(t => t.status === "done").length
-    const overdue = overdueTasks.length
-    const highPriority = todayTasks.filter(t => t.priority === "high" && t.status !== "done").length
-    return { total, completed, overdue, highPriority }
-  }, [todayTasks, overdueTasks])
-
-  const taskCountsBySpace = useMemo(() => {
-    const counts: Record<string, number> = {}
-    todayTasks.forEach(task => {
-      if (task.spaceId) {
-        counts[task.spaceId] = (counts[task.spaceId] ?? 0) + 1
-      }
-    })
-    return counts
-  }, [todayTasks])
+  const taskCountsBySpace: Record<string, number> = {}
+  todayTasks.forEach(task => {
+    if (task.spaceId) {
+      taskCountsBySpace[task.spaceId] = (taskCountsBySpace[task.spaceId] ?? 0) + 1
+    }
+  })
 
   if (isLoading) {
     return (

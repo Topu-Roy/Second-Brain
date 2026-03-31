@@ -97,31 +97,18 @@ export function TimeBasedTaskView({ tasks, onTaskClick, onSuccess, isLoading }: 
     return <TaskViewSkeleton />
   }
 
-  const { allDayTasks, scheduledTasks, now } = useMemo(() => {
-    const now = new Date().getTime()
-    const allDay: Task[] = []
-    const scheduled: Task[] = []
-
-    tasks
-      .filter(t => t.status !== "done" && t.status !== "archived")
-      .forEach(task => {
-        if ("isAllDay" in task.taskTime && task.taskTime.isAllDay) {
-          allDay.push(task)
-        } else {
-          scheduled.push(task)
-        }
-      })
-
-    scheduled.sort((a, b) => {
+  const now = new Date().getTime()
+  const activeTasks = tasks.filter(t => t.status !== "done" && t.status !== "archived")
+  const allDayTasks = activeTasks.filter(t => "isAllDay" in t.taskTime && t.taskTime.isAllDay)
+  const scheduledTasks = activeTasks
+    .filter(t => !("isAllDay" in t.taskTime) || !t.taskTime.isAllDay)
+    .sort((a, b) => {
       const aTime = "startTime" in a.taskTime ? a.taskTime.startTime || 0 : 0
       const bTime = "startTime" in b.taskTime ? b.taskTime.startTime || 0 : 0
       return aTime - bTime
     })
 
-    return { allDayTasks: allDay, scheduledTasks: scheduled, now }
-  }, [tasks])
-
-  const completedTasks = useMemo(() => tasks.filter(t => t.status === "done" || t.status === "archived"), [tasks])
+  const completedTasks = tasks.filter(t => t.status === "done" || t.status === "archived")
 
   const handleToggleComplete = async (task: Task) => {
     const newStatus: TaskStatus = task.status === "done" ? "pending" : "done"
@@ -147,7 +134,7 @@ export function TimeBasedTaskView({ tasks, onTaskClick, onSuccess, isLoading }: 
 
   return (
     <div className="space-y-4">
-      {allDayTasks.length > 0 && (
+      {allDayTasks.length > 0 ? (
         <div className="space-y-2">
           <h3 className="text-sm font-medium text-muted-foreground">All Day</h3>
           <div className="space-y-1">
@@ -163,13 +150,13 @@ export function TimeBasedTaskView({ tasks, onTaskClick, onSuccess, isLoading }: 
             ))}
           </div>
         </div>
-      )}
+      ) : null}
 
-      {scheduledTasks.length > 0 && (
+      {scheduledTasks.length > 0 ? (
         <div className="space-y-2">
           <h3 className="text-sm font-medium text-muted-foreground">Scheduled</h3>
           <div className="relative space-y-1">
-            {scheduledTasks.length > 0 && <div className="absolute top-0 left-0 h-full w-px bg-border" />}
+            {scheduledTasks.length > 0 ? <div className="absolute top-0 left-0 h-full w-px bg-border" /> : null}
             {scheduledTasks.map(task => {
               const taskStartTime = "startTime" in task.taskTime ? task.taskTime.startTime : null
               const isPast = taskStartTime ? taskStartTime < now : false
@@ -231,7 +218,7 @@ interface TaskItemProps {
   isCompleted?: boolean
 }
 
-const TaskItem = memo(function TaskItem({
+function TaskItem({
   task,
   isExpanded,
   onToggleComplete,
@@ -289,4 +276,4 @@ const TaskItem = memo(function TaskItem({
       </div>
     </div>
   )
-})
+}

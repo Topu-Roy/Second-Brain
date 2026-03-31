@@ -1,6 +1,5 @@
 "use client"
 
-import { useMemo } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -12,7 +11,7 @@ interface Space {
   order?: number
 }
 
-interface SpaceBarProps {
+type SpaceBarProps = {
   spaces: Space[]
   selectedSpaceId: Id<"space"> | null
   onSelectSpace: (spaceId: Id<"space"> | null) => void
@@ -39,7 +38,7 @@ const SPACE_COLORS: Record<string, string> = {
 }
 
 export function SpaceBar({ spaces, selectedSpaceId, onSelectSpace, taskCounts, isLoading }: SpaceBarProps) {
-  const sortedSpaces = useMemo(() => [...spaces].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)), [spaces])
+  const sortedSpaces = [...spaces].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
 
   if (isLoading) {
     return (
@@ -77,7 +76,9 @@ export function SpaceBar({ spaces, selectedSpaceId, onSelectSpace, taskCounts, i
           >
             <span className={`h-2 w-2 rounded-full ${colorClass}`} />
             {space.name}
-            {count > 0 && <span className="ml-1 rounded-full bg-primary/20 px-1.5 py-0.5 text-xs">{count}</span>}
+            {count > 0 ? (
+              <span className="ml-1 rounded-full bg-primary/20 px-1.5 py-0.5 text-xs">{count}</span>
+            ) : null}
           </button>
         )
       })}

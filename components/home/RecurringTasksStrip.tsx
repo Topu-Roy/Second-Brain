@@ -1,6 +1,5 @@
 "use client"
 
-import { memo } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
 import { Info, Repeat } from "lucide-react"
 import { useUpdateTaskMutation } from "@/hooks/task/queries"
@@ -27,7 +26,7 @@ interface Task {
   }
 }
 
-interface RecurringTasksStripProps {
+type RecurringTasksStripProps = {
   tasks: Task[]
   onTaskClick?: (taskId: Id<"task">) => void
   onSuccess?: () => void
@@ -80,12 +79,7 @@ function RecurringTasksSkeleton() {
   )
 }
 
-export const RecurringTasksStrip = memo(function RecurringTasksStrip({
-  tasks,
-  onTaskClick,
-  onSuccess,
-  isLoading,
-}: RecurringTasksStripProps) {
+export function RecurringTasksStrip({ tasks, onTaskClick, onSuccess, isLoading }: RecurringTasksStripProps) {
   const updateTask = useUpdateTaskMutation()
 
   if (isLoading) {
@@ -96,7 +90,7 @@ export const RecurringTasksStrip = memo(function RecurringTasksStrip({
     t => t.taskType === "instance" && t.recurringTaskId && t.status !== "done" && t.status !== "archived"
   )
 
-  const handleToggleComplete = async (task: Task) => {
+  async function handleToggleComplete(task: Task) {
     const newStatus: TaskStatus = task.status === "done" ? "pending" : "done"
     await updateTask.mutateAsync({ taskId: task._id, status: newStatus })
     onSuccess?.()
@@ -151,4 +145,4 @@ export const RecurringTasksStrip = memo(function RecurringTasksStrip({
       </div>
     </div>
   )
-})
+}

@@ -1,8 +1,6 @@
 "use client"
 
-import { memo, useMemo, useState } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 
 type Priority = "low" | "medium" | "high"
@@ -15,7 +13,7 @@ interface Task {
   status: "pending" | "in_progress" | "done" | "archived"
 }
 
-interface UpcomingDaysStripProps {
+type UpcomingDaysStripProps = {
   tasks: Task[]
   selectedDate: number | null
   onSelectDate: (date: number | null) => void
@@ -51,47 +49,38 @@ function UpcomingDaysSkeleton() {
   )
 }
 
-export const UpcomingDaysStrip = memo(function UpcomingDaysStrip({
-  tasks,
-  selectedDate,
-  onSelectDate,
-  isLoading,
-}: UpcomingDaysStripProps) {
+export function UpcomingDaysStrip({ tasks, selectedDate, onSelectDate, isLoading }: UpcomingDaysStripProps) {
   if (isLoading) {
     return <UpcomingDaysSkeleton />
   }
 
-  const days = useMemo((): DayInfo[] => {
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const todayTime = today.getTime()
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const todayTime = today.getTime()
 
-    const result: DayInfo[] = []
+  const days: DayInfo[] = []
 
-    for (let i = 0; i < 7; i++) {
-      const date = new Date(todayTime + i * 24 * 60 * 60 * 1000)
-      const dateStart = date.getTime()
-      const dateEnd = dateStart + 24 * 60 * 60 * 1000 - 1
+  for (let i = 0; i < 7; i++) {
+    const date = new Date(todayTime + i * 24 * 60 * 60 * 1000)
+    const dateStart = date.getTime()
+    const dateEnd = dateStart + 24 * 60 * 60 * 1000 - 1
 
-      const dayTasks = tasks.filter(
-        t => t.date >= dateStart && t.date <= dateEnd && t.status !== "done" && t.status !== "archived"
-      )
+    const dayTasks = tasks.filter(
+      t => t.date >= dateStart && t.date <= dateEnd && t.status !== "done" && t.status !== "archived"
+    )
 
-      const highPriorityCount = dayTasks.filter(t => t.priority === "high").length
+    const highPriorityCount = dayTasks.filter(t => t.priority === "high").length
 
-      result.push({
-        date: dateStart,
-        dayName: DAY_NAMES[date.getDay()],
-        dayNumber: date.getDate(),
-        isToday: i === 0,
-        isPast: i < 0,
-        taskCount: dayTasks.length,
-        highPriorityCount,
-      })
-    }
-
-    return result
-  }, [tasks])
+    days.push({
+      date: dateStart,
+      dayName: DAY_NAMES[date.getDay()],
+      dayNumber: date.getDate(),
+      isToday: i === 0,
+      isPast: i < 0,
+      taskCount: dayTasks.length,
+      highPriorityCount,
+    })
+  }
 
   return (
     <div className="space-y-3">
@@ -131,4 +120,4 @@ export const UpcomingDaysStrip = memo(function UpcomingDaysStrip({
       </div>
     </div>
   )
-})
+}

@@ -32,7 +32,50 @@ The compiler is active for all components. Do not add manual memoization unless 
 
 ---
 
-## React Compiler — What Changes
+## How to Apply These Rules
+
+Do not go rule by rule across the entire codebase. That is slow, unfocused, and produces inconsistent results. Instead follow this workflow:
+
+### Step 1 — Define the scope
+
+Identify the page or feature being worked on. Gather all components that belong to it — the page file, its direct children, and any feature-specific hooks, atoms, and utilities. Treat them as one unit.
+
+### Step 2 — Sweep by category, not by rule
+
+Work through the rule groups in order. For each group, check all components in scope before moving to the next. This is faster than checking every rule on one component at a time.
+
+```
+1. Project Organization   → Are files in the right place? Named correctly?
+2. Component Architecture → Are components the right size? Props typed with `type`?
+                            Is `"use client"` placed as deep as possible?
+3. State & Logic          → Any derived state in useState? useEffect misuse?
+                            Is conditional rendering using ternary + null?
+4. Data — Reading         → Is useQuery used? Are hooks reusable?
+                            Are loading, error, and empty states all handled?
+5. Data — Writing         → Is useMutation used? Is the cache invalidated on success?
+                            Are forms using TanStack Form + Zod + shadcn Field?
+6. Lists                  → Are stable keys used?
+7. Quality                → Semantic HTML? Labels? Alt text? Descriptive names? JSDoc on utils?
+```
+
+### Step 3 — Apply all fixes for the scope, then move on
+
+Once you have identified all violations across the scope, apply them together. Don't fix one file, re-check, fix another — batch the changes so the result is coherent.
+
+### Step 4 — Skip irrelevant checks
+
+Not every rule applies to every component. Use judgment:
+
+- A simple presentational component with no data fetching doesn't need a data layer sweep
+- A Server Component doesn't need state management checks
+- A one-off internal helper doesn't need JSDoc
+- If a component is tiny and clear, component size rules don't apply
+
+The goal is a consistent, maintainable codebase — not mechanical compliance. Apply rules where they add value.
+
+---
+
+## 1. React Compiler — What Changes
 
 The compiler statically analyzes components and auto-applies memoization. This makes several manual optimizations **redundant and noisy**:
 
@@ -46,7 +89,106 @@ The compiler statically analyzes components and auto-applies memoization. This m
 
 ---
 
-## Component Design
+## 2. Folder Structure
+
+Co-locate files by feature, not by type. Grouping all hooks in one folder and all components in another scales poorly — you end up hunting across the tree for related files.
+
+```
+src/
+├── app/                        # Next.js App Router pages & layouts
+├── components/
+│   └── ui/                     # shadcn/ui primitives (don't edit these)
+├── features/
+│   └── invoices/
+│       ├── components/         # UI components for this feature
+│       ├── hooks/              # useInvoices, useCreateInvoice, etc.
+│       ├── atoms.ts            # Jotai atoms scoped to this feature
+│       └── types.ts            # Types scoped to this feature
+├── lib/
+│   └── api.ts                  # Raw fetch/axios wrappers
+└── types/                      # Shared global types
+```
+
+**Rules:**
+
+- Feature folders own everything related to that domain
+- Shared, reusable UI goes in `components/ui/`
+- Only promote something to `lib/` or `types/` when it's genuinely used across multiple features
+- Query hooks live next to the feature they belong to, not in a global `hooks/` folder
+
+---
+
+## 3. Naming Conventions
+
+Consistent naming makes the codebase scannable without reading implementation details.
+
+**Use descriptive, intention-revealing names.** A name should tell you what the value represents and when/why it exists — not just its type.
+
+```tsx
+// ❌ Vague — what is this? when is it true?
+const updated = true;
+const data = [];
+const flag = false;
+const result = await fetch(...);
+
+// ✅ Descriptive — self-documenting
+const stateAfterRecurringDataUpdated = true;
+const pendingInvoices = [];
+const isPaymentProcessing = false;
+const updatedUserProfile = await updateProfile(...);
+```
+
+The name should make a comment unnecessary. If you feel the urge to add a comment explaining what a variable is, rename it instead.
+
+---
+
+**Always add JSDoc comments to helper and utility functions.** Components and hooks are self-explanatory from their name and usage, but utility functions often have non-obvious logic, edge cases, or expected input shapes that benefit from documentation.
+
+```tsx
+// ❌ No context — what does this accept? what does it return? any edge cases?
+function calculateDiscount(price, user) {
+  ...
+}
+
+// ✅ JSDoc documents intent, params, return value, and edge cases
+/**
+ * Calculates the final discounted price for a user based on their subscription tier.
+ * Returns the original price if no discount applies or if the user has no active plan.
+ *
+ * @param price - The original price in cents
+ * @param user - The user object including their current subscription tier
+ * @returns The discounted price in cents
+ */
+function calculateDiscount(price: number, user: User): number {
+  ...
+}
+```
+
+**When to always add JSDoc:**
+
+- Pure utility/helper functions (`lib/`, `utils/`)
+- Functions with non-obvious parameters or return shapes
+- Functions with edge cases or important constraints
+- Shared functions used across multiple features
+
+**When JSDoc is optional:**
+
+- Simple one-liner helpers where the name says everything
+- Internal component helpers that are only used once
+
+| Thing              | Convention                  | Example                          |
+| ------------------ | --------------------------- | -------------------------------- |
+| Components         | PascalCase                  | `UserCard`, `InvoiceTable`       |
+| Query hooks        | `use` + resource            | `useUser`, `usePosts`            |
+| Mutation hooks     | `use` + verb + resource     | `useCreatePost`, `useDeleteUser` |
+| Event handlers     | `handle` + event            | `handleSubmit`, `handleDelete`   |
+| Booleans           | `is` / `has` / `can` prefix | `isOpen`, `hasError`, `canEdit`  |
+| Atoms (Jotai)      | camelCase + `Atom` suffix   | `userAtom`, `sidebarOpenAtom`    |
+| Types / interfaces | PascalCase                  | `User`, `PostInput`              |
+
+---
+
+## 4. Component Design
 
 **❌ Antipattern — Prop drilling through many layers**
 
@@ -112,7 +254,68 @@ Each child calls its own query hook — no prop passing, clean separation.
 
 ---
 
-## State Management
+## 5. TypeScript Patterns
+
+- Type component props with `type`, not `interface` — `interface` is for object shapes and contracts; `type` is more flexible and consistent for props.
+- Prefer explicit return types on complex components.
+- Use discriminated unions for conditional props instead of optional everything.
+
+```tsx
+// ❌ Vague
+type Props = { href?: string; onClick?: () => void; }
+
+// ✅ Explicit intent
+type Props =
+  | { as: 'a'; href: string }
+  | { as: 'button'; onClick: () => void };
+```
+
+---
+
+## 6. `"use client"` Boundaries
+
+In Next.js App Router, every component is a Server Component by default. `"use client"` marks a boundary where the component and everything it imports becomes client-side. Placing it too high wastes this advantage.
+
+**❌ Antipattern — `"use client"` at the top of a large file**
+
+```tsx
+"use client"; // entire tree is now client-side
+
+export default function ProductPage() {
+  // static content, server-fetched data, AND one interactive button
+}
+```
+
+**✅ Preferred — push the boundary as deep as possible**
+
+```tsx
+// ProductPage.tsx — Server Component, no directive needed
+export default function ProductPage() {
+  return (
+    <div>
+      <ProductDetails />   {/* stays server */}
+      <AddToCartButton />  {/* only this is client */}
+    </div>
+  );
+}
+
+// AddToCartButton.tsx
+"use client";
+export function AddToCartButton() {
+  const [added, setAdded] = useState(false);
+  // ...
+}
+```
+
+**Rules:**
+
+- Only add `"use client"` when you need interactivity: `useState`, `useEffect`, event handlers, browser APIs
+- Server Components can import Client Components — not the other way around
+- Data fetching belongs in Server Components when possible; use `useQuery` in Client Components when you need client-side reactivity
+
+---
+
+## 7. State Management
 
 **❌ Antipattern — Derived state in `useState`**
 
@@ -169,7 +372,71 @@ function handleSubmit() {
 
 ---
 
-## Data Fetching
+## 8. Refs
+
+**❌ Antipattern — Storing values in refs to "skip renders"**
+
+```tsx
+const countRef = useRef(0);
+countRef.current += 1; // mutate to avoid re-render
+```
+
+Breaks the React data model. The UI won't reflect the value and it confuses the compiler.
+
+**✅ Preferred** — Use `useRef` only for:
+
+- DOM node references
+- Mutable values that genuinely must not trigger re-renders (e.g. timers, subscriptions)
+
+---
+
+## 9. Effects & Cleanup
+
+**❌ Antipattern — Effects without cleanup for subscriptions/timers**
+
+```tsx
+useEffect(() => {
+  const id = setInterval(tick, 1000);
+  // missing: return () => clearInterval(id)
+}, []);
+```
+
+Leaks memory and causes bugs in Strict Mode (which mounts/unmounts twice in dev).
+
+**✅ Preferred** — Always return a cleanup function:
+
+```tsx
+useEffect(() => {
+  const id = setInterval(tick, 1000);
+  return () => clearInterval(id);
+}, []);
+```
+
+---
+
+## 10. Conditional Rendering
+
+**❌ Antipattern — using `&&` for conditional rendering**
+
+```tsx
+{count && <List />}
+{items.length && <List />}
+```
+
+When `count` or `items.length` is `0`, React renders the number `0` in the UI instead of nothing. A common and silent bug.
+
+**✅ Preferred — always use ternary with explicit `null`**
+
+```tsx
+{count ? <List /> : null}
+{items.length > 0 ? <List /> : null}
+```
+
+Explicit, predictable, and no accidental renders of falsy values.
+
+---
+
+## 11. Data Fetching
 
 **❌ Antipattern — `useEffect` + `useState` for fetching**
 
@@ -224,116 +491,7 @@ Because TanStack Query caches by `queryKey`, calling the same hook in multiple c
 
 ---
 
-## Keys & Lists
-
-**❌ Antipattern — Index as key**
-
-```tsx
-items.map((item, i) => <Row key={i} {...item} />)
-```
-
-When list order changes, React reuses the wrong DOM nodes causing bugs and lost state.
-
-**✅ Preferred** — Always use a stable, unique identifier:
-
-```tsx
-items.map(item => <Row key={item.id} {...item} />)
-```
-
----
-
-## Refs
-
-**❌ Antipattern — Storing values in refs to "skip renders"**
-
-```tsx
-const countRef = useRef(0);
-countRef.current += 1; // mutate to avoid re-render
-```
-
-Breaks the React data model. The UI won't reflect the value and it confuses the compiler.
-
-**✅ Preferred** — Use `useRef` only for:
-
-- DOM node references
-- Mutable values that genuinely must not trigger re-renders (e.g. timers, subscriptions)
-
----
-
-## Effects & Cleanup
-
-**❌ Antipattern — Effects without cleanup for subscriptions/timers**
-
-```tsx
-useEffect(() => {
-  const id = setInterval(tick, 1000);
-  // missing: return () => clearInterval(id)
-}, []);
-```
-
-Leaks memory and causes bugs in Strict Mode (which mounts/unmounts twice in dev).
-
-**✅ Preferred** — Always return a cleanup function:
-
-```tsx
-useEffect(() => {
-  const id = setInterval(tick, 1000);
-  return () => clearInterval(id);
-}, []);
-```
-
----
-
-## TypeScript Patterns
-
-- Type component props with `type`, not `interface` — `interface` is for object shapes and contracts; `type` is more flexible and consistent for props.
-- Prefer explicit return types on complex components.
-- Use discriminated unions for conditional props instead of optional everything.
-
-```tsx
-// ❌ Vague
-type Props = { href?: string; onClick?: () => void; }
-
-// ✅ Explicit intent
-type Props =
-  | { as: 'a'; href: string }
-  | { as: 'button'; onClick: () => void };
-```
-
----
-
-## General Rules
-
-- **Co-locate state** as close to where it's used as possible. Lift only when sharing is required.
-- **Avoid `any`** — use `unknown` and narrow types explicitly.
-- **Prefer composition over configuration** — small focused components over a single component with 15 props controlling its behavior.
-- **Keep effects minimal** — if you reach for `useEffect`, ask: is this synchronizing with an external system? If not, there's likely a better place for this logic.
-
----
-
-## Conditional Rendering
-
-**❌ Antipattern — using `&&` for conditional rendering**
-
-```tsx
-{count && <List />}
-{items.length && <List />}
-```
-
-When `count` or `items.length` is `0`, React renders the number `0` in the UI instead of nothing. A common and silent bug.
-
-**✅ Preferred — always use ternary with explicit `null`**
-
-```tsx
-{count ? <List /> : null}
-{items.length > 0 ? <List /> : null}
-```
-
-Explicit, predictable, and no accidental renders of falsy values.
-
----
-
-## Loading & Error States
+## 12. Loading & Error States
 
 Every `useQuery` call exposes `isPending` and `isError` — always handle both explicitly, never ignore them.
 
@@ -361,7 +519,7 @@ function UserCard({ userId }: { userId: string }) {
 
 ---
 
-### Skeletons over Spinners
+### 12.1 Skeletons over Spinners
 
 **❌ Avoid spinners for content that has a known shape**
 
@@ -402,7 +560,7 @@ The skeleton mirrors the layout of the loaded component so the page feels stable
 
 ---
 
-### Error States
+### 12.2 Error States
 
 Don't let errors silently fail or show raw messages. Give the user context and a way out:
 
@@ -424,7 +582,7 @@ if (isError) return <ErrorMessage retry={refetch} />;
 
 ---
 
-### Empty States
+### 12.3 Empty States
 
 When a query succeeds but returns no data or an empty list, handle it as a distinct state — don't let the UI silently render nothing.
 
@@ -473,50 +631,7 @@ The four states to always account for in data-driven components: **loading → e
 
 ---
 
-## `"use client"` Boundaries
-
-In Next.js App Router, every component is a Server Component by default. `"use client"` marks a boundary where the component and everything it imports becomes client-side. Placing it too high wastes this advantage.
-
-**❌ Antipattern — `"use client"` at the top of a large file**
-
-```tsx
-"use client"; // entire tree is now client-side
-
-export default function ProductPage() {
-  // static content, server-fetched data, AND one interactive button
-}
-```
-
-**✅ Preferred — push the boundary as deep as possible**
-
-```tsx
-// ProductPage.tsx — Server Component, no directive needed
-export default function ProductPage() {
-  return (
-    <div>
-      <ProductDetails />   {/* stays server */}
-      <AddToCartButton />  {/* only this is client */}
-    </div>
-  );
-}
-
-// AddToCartButton.tsx
-"use client";
-export function AddToCartButton() {
-  const [added, setAdded] = useState(false);
-  // ...
-}
-```
-
-**Rules:**
-
-- Only add `"use client"` when you need interactivity: `useState`, `useEffect`, event handlers, browser APIs
-- Server Components can import Client Components — not the other way around
-- Data fetching belongs in Server Components when possible; use `useQuery` in Client Components when you need client-side reactivity
-
----
-
-## Mutations & Cache Invalidation
+## 13. Mutations & Cache Invalidation
 
 For any write operation (POST, PUT, DELETE), use `useMutation` from TanStack Query — never fire a raw `fetch` inside an event handler.
 
@@ -557,95 +672,7 @@ function NewPostForm() {
 
 ---
 
-## Naming Conventions
-
-Consistent naming makes the codebase scannable without reading implementation details.
-
-| Thing              | Convention                  | Example                          |
-| ------------------ | --------------------------- | -------------------------------- |
-| Components         | PascalCase                  | `UserCard`, `InvoiceTable`       |
-| Query hooks        | `use` + resource            | `useUser`, `usePosts`            |
-| Mutation hooks     | `use` + verb + resource     | `useCreatePost`, `useDeleteUser` |
-| Event handlers     | `handle` + event            | `handleSubmit`, `handleDelete`   |
-| Booleans           | `is` / `has` / `can` prefix | `isOpen`, `hasError`, `canEdit`  |
-| Atoms (Jotai)      | camelCase + `Atom` suffix   | `userAtom`, `sidebarOpenAtom`    |
-| Types / interfaces | PascalCase                  | `User`, `PostInput`              |
-
----
-
-## Folder Structure
-
-Co-locate files by feature, not by type. Grouping all hooks in one folder and all components in another scales poorly — you end up hunting across the tree for related files.
-
-```
-src/
-├── app/                        # Next.js App Router pages & layouts
-├── components/
-│   └── ui/                     # shadcn/ui primitives (don't edit these)
-├── features/
-│   └── invoices/
-│       ├── components/         # UI components for this feature
-│       ├── hooks/              # useInvoices, useCreateInvoice, etc.
-│       ├── atoms.ts            # Jotai atoms scoped to this feature
-│       └── types.ts            # Types scoped to this feature
-├── lib/
-│   └── api.ts                  # Raw fetch wrappers
-└── types/                      # Shared global types
-```
-
-**Rules:**
-
-- Feature folders own everything related to that domain
-- Shared, reusable UI goes in `components/ui/`
-- Only promote something to `lib/` or `types/` when it's genuinely used across multiple features
-- Query hooks live next to the feature they belong to, not in a global `hooks/` folder
-
----
-
-## Accessibility Basics
-
-Accessibility is not optional. These are the minimum non-negotiables:
-
-**Use semantic HTML** — don't reach for `<div>` when a proper element exists:
-
-```tsx
-// ❌
-<div onClick={handleSubmit}>Submit</div>
-
-// ✅
-<button onClick={handleSubmit}>Submit</button>
-```
-
-**Always label interactive elements:**
-
-```tsx
-// ❌ Icon-only button with no label
-<button><TrashIcon /></button>
-
-// ✅
-<button aria-label="Delete item"><TrashIcon /></button>
-```
-
-**Images need alt text:**
-
-```tsx
-// ❌
-<img src={user.avatar} />
-
-// ✅ Meaningful image
-<img src={user.avatar} alt={`${user.name}'s avatar`} />
-
-// ✅ Decorative image
-<img src={decorativeBanner} alt="" />
-```
-
-**Never remove focus outlines without replacing them** — keyboard users rely on them entirely.
-
-**Color alone must never convey meaning** — pair it with an icon, label, or pattern for error/success states.
-
----
-
-## Form Handling — TanStack Form + shadcn/ui
+## 14. Form Handling — TanStack Form + shadcn/ui
 
 For all forms, use **TanStack Form** with **Zod** for validation. If shadcn/ui is installed, use its `<Field />` component family for accessible, consistently styled field layouts.
 
@@ -765,10 +792,80 @@ const form = useForm({
 
 ---
 
-### Key rules
+### 14.5 Key rules
 
 - **Always show `FieldError`** — errors must be visible next to the field, not only in a toast
 - **Always disable the submit button** while `form.state.isSubmitting` is true
 - **Use `data-invalid`** on `<Field>` so shadcn styles the field border and label color automatically
 - **Don't use `<form>` HTML element with `action=`** in client components — use `onSubmit` + `e.preventDefault()` + `form.handleSubmit()`
 - **Errors are arrays** — `field.state.meta.errors` is `string[]`, `<FieldError>` accepts this directly
+
+## 15. Keys & Lists
+
+**❌ Antipattern — Index as key**
+
+```tsx
+items.map((item, i) => <Row key={i} {...item} />)
+```
+
+When list order changes, React reuses the wrong DOM nodes causing bugs and lost state.
+
+**✅ Preferred** — Always use a stable, unique identifier:
+
+```tsx
+items.map(item => <Row key={item.id} {...item} />)
+```
+
+---
+
+## 16. Accessibility Basics
+
+Accessibility is not optional. These are the minimum non-negotiables:
+
+**Use semantic HTML** — don't reach for `<div>` when a proper element exists:
+
+```tsx
+// ❌
+<div onClick={handleSubmit}>Submit</div>
+
+// ✅
+<button onClick={handleSubmit}>Submit</button>
+```
+
+**Always label interactive elements:**
+
+```tsx
+// ❌ Icon-only button with no label
+<button><TrashIcon /></button>
+
+// ✅
+<button aria-label="Delete item"><TrashIcon /></button>
+```
+
+**Images need alt text:**
+
+```tsx
+// ❌
+<img src={user.avatar} />
+
+// ✅ Meaningful image
+<img src={user.avatar} alt={`${user.name}'s avatar`} />
+
+// ✅ Decorative image
+<img src={decorativeBanner} alt="" />
+```
+
+**Never remove focus outlines without replacing them** — keyboard users rely on them entirely.
+
+**Color alone must never convey meaning** — pair it with an icon, label, or pattern for error/success states.
+
+---
+
+## 17. General Rules
+
+- **Co-locate state** as close to where it's used as possible. Lift only when sharing is required.
+- **Avoid `any`** — use `unknown` and narrow types explicitly.
+- **Prefer composition over configuration** — small focused components over a single component with 15 props controlling its behavior.
+- **Keep effects minimal** — if you reach for `useEffect`, ask: is this synchronizing with an external system? If not, there's likely a better place for this logic.
+
+---

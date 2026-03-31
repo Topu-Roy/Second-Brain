@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useState } from "react"
+import { useState } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
 import { Calendar, Check, Folder, Inbox, Trash2 } from "lucide-react"
 import { useDeleteTaskMutation, useUpdateTaskMutation } from "@/hooks/task/queries"
@@ -23,7 +23,7 @@ interface Task {
   goalId?: Id<"goal">
 }
 
-interface PriorityInboxProps {
+type PriorityInboxProps = {
   tasks: Task[]
   onTaskClick?: (taskId: Id<"task">) => void
   onSchedule?: (taskId: Id<"task">) => void
@@ -74,7 +74,7 @@ function InboxSkeleton() {
   )
 }
 
-export const PriorityInbox = memo(function PriorityInbox({
+export function PriorityInbox({
   tasks,
   onTaskClick,
   onSchedule,
@@ -130,7 +130,9 @@ export const PriorityInbox = memo(function PriorityInbox({
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold">Needs attention</h2>
-        {unscheduledTasks.length > 0 && <Badge variant="secondary">{unscheduledTasks.length} unscheduled</Badge>}
+        {unscheduledTasks.length > 0 ? (
+          <Badge variant="secondary">{unscheduledTasks.length} unscheduled</Badge>
+        ) : null}
       </div>
 
       <div className="space-y-2">
@@ -154,13 +156,13 @@ export const PriorityInbox = memo(function PriorityInbox({
                   </span>
                   <span className={`h-2 w-2 shrink-0 rounded-full ${priorityColors[task.priority]}`} />
                 </div>
-                {expandedTaskId === task._id && task.description && (
+                {expandedTaskId === task._id && task.description ? (
                   <p className="mt-1 text-sm text-muted-foreground">{task.description}</p>
-                )}
+                ) : null}
               </div>
             </div>
 
-            {expandedTaskId === task._id && (
+            {expandedTaskId === task._id ? (
               <div className="mt-3 flex gap-2 pl-8">
                 <Button
                   variant="outline"
@@ -194,10 +196,10 @@ export const PriorityInbox = memo(function PriorityInbox({
                   <Trash2 className="mr-1 h-3 w-3" /> Delete
                 </Button>
               </div>
-            )}
+            ) : null}
           </div>
         ))}
       </div>
     </div>
   )
-})
+}

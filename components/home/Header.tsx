@@ -1,13 +1,13 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { Plus, Search, X } from "lucide-react"
+import { useState } from "react"
+import { Search, X } from "lucide-react"
 import { CreateTaskDialog } from "@/components/task/CreateTaskDialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 
-interface HeaderProps {
+type HeaderProps = {
   userId: string
   onSuccess: () => void
   taskCount?: number
@@ -34,16 +34,18 @@ export function Header({ userId, onSuccess, taskCount = 0, completedCount = 0 }:
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
 
-  const greeting = useMemo(() => getGreeting(), [])
-  const fullDate = useMemo(() => formatFullDate(), [])
+  const greeting = getGreeting()
+  const fullDate = formatFullDate()
 
-  const motivationalText = useMemo(() => {
-    const remaining = taskCount - completedCount
-    if (remaining === 0 && taskCount > 0) return "All done for today 🎉"
-    if (remaining === 0 && taskCount === 0) return "Nothing planned, enjoy your day"
-    if (remaining === 1) return "1 task left for today"
-    return `${remaining} tasks left for today`
-  }, [taskCount, completedCount])
+  const remaining = taskCount - completedCount
+  const motivationalText =
+    remaining === 0 && taskCount > 0
+      ? "All done for today 🎉"
+      : remaining === 0 && taskCount === 0
+        ? "Nothing planned, enjoy your day"
+        : remaining === 1
+          ? "1 task left for today"
+          : `${remaining} tasks left for today`
 
   return (
     <header className="space-y-1">
@@ -76,7 +78,7 @@ export function Header({ userId, onSuccess, taskCount = 0, completedCount = 0 }:
               className="pl-10"
               autoFocus
             />
-            {searchQuery && (
+            {searchQuery ? (
               <Button
                 variant="ghost"
                 size="icon"
@@ -85,7 +87,7 @@ export function Header({ userId, onSuccess, taskCount = 0, completedCount = 0 }:
               >
                 <X className="h-3 w-3" />
               </Button>
-            )}
+            ) : null}
           </div>
         </SheetContent>
       </Sheet>

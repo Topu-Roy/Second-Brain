@@ -1,8 +1,7 @@
 "use client"
 
-import { memo, useMemo } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
-import { FileText, Link2, Plus } from "lucide-react"
+import { FileText, Link2 } from "lucide-react"
 import { CreateNoteDialog } from "@/components/note/CreateNoteDialog"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
@@ -18,7 +17,7 @@ interface Note {
   updatedAt: number
 }
 
-interface NotesQuickAccessProps {
+type NotesQuickAccessProps = {
   notes: Note[]
   userId: string
   onNoteClick?: (noteId: Id<"note">) => void
@@ -79,20 +78,12 @@ function NotesSkeleton() {
   )
 }
 
-export const NotesQuickAccess = memo(function NotesQuickAccess({
-  notes,
-  userId,
-  onNoteClick,
-  onSuccess,
-  isLoading,
-}: NotesQuickAccessProps) {
+export function NotesQuickAccess({ notes, userId, onNoteClick, onSuccess, isLoading }: NotesQuickAccessProps) {
   if (isLoading) {
     return <NotesSkeleton />
   }
 
-  const recentNotes = useMemo(() => {
-    return [...notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3)
-  }, [notes])
+  const recentNotes = [...notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3)
 
   if (notes.length === 0) {
     return (
@@ -142,16 +133,16 @@ export const NotesQuickAccess = memo(function NotesQuickAccess({
                   <p className="text-xs text-muted-foreground">{formatRelativeTime(note.updatedAt)}</p>
                 </div>
               </div>
-              {(note.goalId || note.taskId) && (
+              {note.goalId || note.taskId ? (
                 <Badge variant="outline" className="shrink-0 text-xs">
                   <Link2 className="mr-1 h-3 w-3" />
                   Linked
                 </Badge>
-              )}
+              ) : null}
             </div>
           </Card>
         ))}
       </div>
     </div>
   )
-})
+}
