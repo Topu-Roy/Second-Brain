@@ -34,44 +34,63 @@ The compiler is active for all components. Do not add manual memoization unless 
 
 ## How to Apply These Rules
 
-Do not go rule by rule across the entire codebase. That is slow, unfocused, and produces inconsistent results. Instead follow this workflow:
+Do not try to apply every optimization all at once. Do not sweep the entire codebase in one pass. Work route by route, area by area. This keeps changes focused, reviewable, and correct.
 
-### Step 1 — Define the scope
+### Step 1 — Pick a route
 
-Identify the page or feature being worked on. Gather all components that belong to it — the page file, its direct children, and any feature-specific hooks, atoms, and utilities. Treat them as one unit.
+Start with one route, for example `/`. Identify all components, hooks, atoms, and utilities that are used on that route. Treat them as one unit.
 
-### Step 2 — Sweep by category, not by rule
+### Step 2 — Pick one skill area and apply all its rules across every component on the route
 
-Work through the rule groups in order. For each group, check all components in scope before moving to the next. This is faster than checking every rule on one component at a time.
+Choose one area from the list below and go through every component on the route checking only that area's rules. Apply all necessary changes before moving to the next area.
 
 ```
-1. Project Organization   → Are files in the right place? Named correctly?
-2. Component Architecture → Are components the right size? Props typed with `type`?
-                            Is `"use client"` placed as deep as possible?
-3. State & Logic          → Any derived state in useState? useEffect misuse?
-                            Is conditional rendering using ternary + null?
-4. Data — Reading         → Is useQuery used? Are hooks reusable?
-                            Are loading, error, and empty states all handled?
-5. Data — Writing         → Is useMutation used? Is the cache invalidated on success?
-                            Are forms using TanStack Form + Zod + shadcn Field?
-6. Lists                  → Are stable keys used?
-7. Quality                → Semantic HTML? Labels? Alt text? Descriptive names? JSDoc on utils?
+Area 1 — Project Organization  (Rules 2, 3)
+  → Are files in the right place? Named correctly? Descriptive variable names? JSDoc on utils?
+
+Area 2 — Component Architecture  (Rules 1, 4, 5, 6)
+  → Right size? Should anything be split or kept together?
+    Props typed with `type`? `"use client"` as deep as possible?
+    React Compiler active — no manual useMemo/useCallback/React.memo?
+
+Area 3 — State & Logic  (Rules 7, 8, 9, 10)
+  → Derived state in useState? useEffect misuse?
+    Conditional rendering using ternary + null?
+    Refs used correctly? Effects have cleanup?
+
+Area 4 — Data — Reading  (Rules 11, 12)
+  → useQuery used? Hooks reusable and called in the child, not passed as props?
+    Loading, error, and empty states all handled?
+    Skeletons used for content, spinners only for actions/buttons?
+
+Area 5 — Data — Writing  (Rules 13, 14)
+  → useMutation used? Cache invalidated on success?
+    Forms using TanStack Form + Zod v4 + shadcn Field?
+
+Area 6 — Lists  (Rule 15)
+  → Stable, unique keys — not index?
+
+Area 7 — Quality  (Rules 16, 17)
+  → Semantic HTML? Interactive elements labeled? Images have alt text?
+    Focus outlines not removed? Color not used as the only signal?
 ```
 
-### Step 3 — Apply all fixes for the scope, then move on
+Work through each area in order. After all areas are complete for the route, every component on it has been fully reviewed.
 
-Once you have identified all violations across the scope, apply them together. Don't fix one file, re-check, fix another — batch the changes so the result is coherent.
+### Step 3 — Move to the next route
 
-### Step 4 — Skip irrelevant checks
+Once all areas are applied to the current route, pick the next route and repeat from Step 1. Continue until all routes are covered.
 
-Not every rule applies to every component. Use judgment:
+### Step 4 — Skip checks that don't apply
 
-- A simple presentational component with no data fetching doesn't need a data layer sweep
-- A Server Component doesn't need state management checks
-- A one-off internal helper doesn't need JSDoc
-- If a component is tiny and clear, component size rules don't apply
+Use judgment — not every rule applies to every component:
 
-The goal is a consistent, maintainable codebase — not mechanical compliance. Apply rules where they add value.
+- Presentational components with no data don't need a data layer sweep
+- Server Components don't need state management checks
+- Tiny, single-use helpers don't need JSDoc
+- A component that is already small and focused doesn't need a splitting review
+
+The goal is a consistent, maintainable codebase — not mechanical compliance. Apply rules where they genuinely add value.
 
 ---
 
