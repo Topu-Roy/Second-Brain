@@ -2,6 +2,7 @@
 
 import { useMemo } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
+import { Skeleton } from "@/components/ui/skeleton"
 
 interface Space {
   _id: Id<"space">
@@ -16,6 +17,7 @@ interface SpaceBarProps {
   selectedSpaceId: Id<"space"> | null
   onSelectSpace: (spaceId: Id<"space"> | null) => void
   taskCounts: Record<string, number>
+  isLoading?: boolean
 }
 
 const SPACE_COLORS: Record<string, string> = {
@@ -36,8 +38,19 @@ const SPACE_COLORS: Record<string, string> = {
   other: "bg-gray-500",
 }
 
-export function SpaceBar({ spaces, selectedSpaceId, onSelectSpace, taskCounts }: SpaceBarProps) {
+export function SpaceBar({ spaces, selectedSpaceId, onSelectSpace, taskCounts, isLoading }: SpaceBarProps) {
   const sortedSpaces = useMemo(() => [...spaces].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)), [spaces])
+
+  if (isLoading) {
+    return (
+      <div className="scrollbar-hide flex gap-2 overflow-x-auto pb-2">
+        <Skeleton className="h-9 w-12 rounded-full" />
+        <Skeleton className="h-9 w-20 rounded-full" />
+        <Skeleton className="h-9 w-24 rounded-full" />
+        <Skeleton className="h-9 w-16 rounded-full" />
+      </div>
+    )
+  }
 
   return (
     <div className="scrollbar-hide flex gap-2 overflow-x-auto pb-2">

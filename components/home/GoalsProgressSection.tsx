@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { Skeleton } from "@/components/ui/skeleton"
 
 type Priority = "low" | "medium" | "high"
 
@@ -30,6 +31,7 @@ interface GoalsProgressSectionProps {
   goals: Goal[]
   onGoalClick?: (goalId: Id<"goal">) => void
   onAddTask?: (goalId: Id<"goal">) => void
+  isLoading?: boolean
 }
 
 const priorityColors: Record<Priority, string> = {
@@ -52,12 +54,46 @@ function getDaysRemainingColor(days: number | null): string {
   return "text-muted-foreground"
 }
 
+function GoalsSkeleton() {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-6 w-16" />
+        <Skeleton className="h-4 w-20" />
+      </div>
+      <div className="space-y-3">
+        <Card className="space-y-3 p-4">
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-4 w-4 rounded" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+          <Skeleton className="h-2 w-full" />
+          <Skeleton className="h-3 w-24" />
+        </Card>
+        <Card className="space-y-3 p-4">
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-4 w-4 rounded" />
+            <Skeleton className="h-4 w-28" />
+          </div>
+          <Skeleton className="h-2 w-full" />
+          <Skeleton className="h-3 w-20" />
+        </Card>
+      </div>
+    </div>
+  )
+}
+
 export const GoalsProgressSection = memo(function GoalsProgressSection({
   goals,
   onGoalClick,
   onAddTask,
+  isLoading,
 }: GoalsProgressSectionProps) {
   const [expandedGoalId, setExpandedGoalId] = useState<Id<"goal"> | null>(null)
+
+  if (isLoading) {
+    return <GoalsSkeleton />
+  }
 
   const activeGoals = useMemo(
     () => goals.filter(g => g.status !== "done" && g.status !== "archived").slice(0, 3),

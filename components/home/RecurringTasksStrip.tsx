@@ -6,6 +6,7 @@ import { Info, Repeat } from "lucide-react"
 import { useUpdateTaskMutation } from "@/hooks/task/queries"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 type Priority = "low" | "medium" | "high"
@@ -30,6 +31,7 @@ interface RecurringTasksStripProps {
   tasks: Task[]
   onTaskClick?: (taskId: Id<"task">) => void
   onSuccess?: () => void
+  isLoading?: boolean
 }
 
 function getFrequencyLabel(recurrence?: Task["recurrence"]): string {
@@ -53,12 +55,42 @@ function getFrequencyLabel(recurrence?: Task["recurrence"]): string {
   }
 }
 
+function RecurringTasksSkeleton() {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Skeleton className="h-6 w-32" />
+        <Skeleton className="h-4 w-4 rounded" />
+      </div>
+      <div className="space-y-2">
+        <div className="flex items-center gap-3 rounded-lg p-2">
+          <Skeleton className="h-4 w-4 rounded" />
+          <Skeleton className="h-4 w-4 rounded" />
+          <Skeleton className="h-4 flex-1" />
+          <Skeleton className="h-5 w-16" />
+        </div>
+        <div className="flex items-center gap-3 rounded-lg p-2">
+          <Skeleton className="h-4 w-4 rounded" />
+          <Skeleton className="h-4 w-4 rounded" />
+          <Skeleton className="h-4 flex-1" />
+          <Skeleton className="h-5 w-20" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export const RecurringTasksStrip = memo(function RecurringTasksStrip({
   tasks,
   onTaskClick,
   onSuccess,
+  isLoading,
 }: RecurringTasksStripProps) {
   const updateTask = useUpdateTaskMutation()
+
+  if (isLoading) {
+    return <RecurringTasksSkeleton />
+  }
 
   const recurringTasks = tasks.filter(
     t => t.taskType === "instance" && t.recurringTaskId && t.status !== "done" && t.status !== "archived"

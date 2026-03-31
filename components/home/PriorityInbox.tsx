@@ -7,6 +7,7 @@ import { useDeleteTaskMutation, useUpdateTaskMutation } from "@/hooks/task/queri
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Skeleton } from "@/components/ui/skeleton"
 
 type Priority = "low" | "medium" | "high"
 type TaskStatus = "pending" | "in_progress" | "done" | "archived"
@@ -28,6 +29,7 @@ interface PriorityInboxProps {
   onSchedule?: (taskId: Id<"task">) => void
   onAssignSpace?: (taskId: Id<"task">) => void
   onSuccess?: () => void
+  isLoading?: boolean
 }
 
 const priorityColors: Record<Priority, string> = {
@@ -36,16 +38,57 @@ const priorityColors: Record<Priority, string> = {
   high: "bg-red-500",
 }
 
+function InboxSkeleton() {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Skeleton className="h-6 w-28" />
+        <Skeleton className="h-5 w-24" />
+      </div>
+      <div className="space-y-2">
+        <div className="rounded-lg border p-3">
+          <div className="flex items-start gap-3">
+            <Skeleton className="mt-1 h-4 w-4 rounded" />
+            <div className="flex-1 space-y-2">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-2 w-2 rounded-full" />
+              </div>
+              <Skeleton className="h-3 w-3/4" />
+            </div>
+          </div>
+        </div>
+        <div className="rounded-lg border p-3">
+          <div className="flex items-start gap-3">
+            <Skeleton className="mt-1 h-4 w-4 rounded" />
+            <div className="flex-1 space-y-2">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-2 w-2 rounded-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export const PriorityInbox = memo(function PriorityInbox({
   tasks,
   onTaskClick,
   onSchedule,
   onAssignSpace,
   onSuccess,
+  isLoading,
 }: PriorityInboxProps) {
   const [expandedTaskId, setExpandedTaskId] = useState<Id<"task"> | null>(null)
   const updateTask = useUpdateTaskMutation()
   const deleteTask = useDeleteTaskMutation()
+
+  if (isLoading) {
+    return <InboxSkeleton />
+  }
 
   const handleToggleComplete = async (task: Task) => {
     const newStatus: TaskStatus = task.status === "done" ? "pending" : "done"

@@ -6,6 +6,7 @@ import { FileText, Link2, Plus } from "lucide-react"
 import { CreateNoteDialog } from "@/components/note/CreateNoteDialog"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 
 interface Note {
   _id: Id<"note">
@@ -22,6 +23,7 @@ interface NotesQuickAccessProps {
   userId: string
   onNoteClick?: (noteId: Id<"note">) => void
   onSuccess?: () => void
+  isLoading?: boolean
 }
 
 function formatRelativeTime(timestamp: number): string {
@@ -46,12 +48,48 @@ function getNoteTitle(note: Note): string {
   return firstLine.slice(0, 50) + (firstLine.length > 50 ? "..." : "")
 }
 
+function NotesSkeleton() {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-6 w-16" />
+        <Skeleton className="h-8 w-24" />
+      </div>
+      <div className="grid gap-2">
+        <Card className="p-3">
+          <div className="flex items-start gap-2">
+            <Skeleton className="mt-0.5 h-4 w-4" />
+            <div className="flex-1 space-y-1">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          </div>
+        </Card>
+        <Card className="p-3">
+          <div className="flex items-start gap-2">
+            <Skeleton className="mt-0.5 h-4 w-4" />
+            <div className="flex-1 space-y-1">
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-3 w-1/3" />
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  )
+}
+
 export const NotesQuickAccess = memo(function NotesQuickAccess({
   notes,
   userId,
   onNoteClick,
   onSuccess,
+  isLoading,
 }: NotesQuickAccessProps) {
+  if (isLoading) {
+    return <NotesSkeleton />
+  }
+
   const recentNotes = useMemo(() => {
     return [...notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3)
   }, [notes])

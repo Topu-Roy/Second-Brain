@@ -2,12 +2,14 @@
 
 import { useMemo } from "react"
 import { AlertCircle } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 
 interface TodayOverviewProps {
   totalTasks: number
   completedTasks: number
   overdueCount: number
   highPriorityPending: number
+  isLoading?: boolean
 }
 
 export function TodayOverview({
@@ -15,11 +17,24 @@ export function TodayOverview({
   completedTasks,
   overdueCount,
   highPriorityPending,
+  isLoading,
 }: TodayOverviewProps) {
   const progress = useMemo(() => {
     if (totalTasks === 0) return 0
     return (completedTasks / totalTasks) * 100
   }, [totalTasks, completedTasks])
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-4 rounded-lg border p-4">
+        <Skeleton className="h-16 w-16 rounded-full" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-4 w-24" />
+        </div>
+      </div>
+    )
+  }
 
   if (totalTasks === 0) {
     return (

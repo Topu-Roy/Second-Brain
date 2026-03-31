@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { type Id } from "@/convex/_generated/dataModel"
 import { authClient } from "@/lib/auth-client"
 import { useGoalsWithProgressQuery } from "@/hooks/goal/queries"
@@ -21,9 +22,11 @@ import { SpaceBar } from "@/components/home/SpaceBar"
 import { TimeBasedTaskView } from "@/components/home/TimeBasedTaskView"
 import { TodayOverview } from "@/components/home/TodayOverview"
 import { UpcomingDaysStrip } from "@/components/home/UpcomingDaysStrip"
+import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 
 export default function Home() {
+  const queryClient = useQueryClient()
   const { data: session, isPending: sessionPending } = authClient.useSession()
   const [selectedSpaceId, setSelectedSpaceId] = useState<Id<"space"> | null>(null)
   const [selectedDate, setSelectedDate] = useState<number | null>(null)
@@ -37,23 +40,23 @@ export default function Home() {
   )
   const { data: upcomingTasksData, isPending: upcomingLoading } = useUpcomingDaysTasksQuery(userId, 7)
   const { data: unscheduledTasksData, isPending: unscheduledLoading } = useUnscheduledTasksQuery(userId)
-  const { data: overdueTasksData, isPending: overdueLoading } = useOverdueTasksQuery(userId)
+  const { data: overdueTasksData } = useOverdueTasksQuery(userId)
   const { data: goalsData, isPending: goalsLoading } = useGoalsWithProgressQuery(userId)
   const { data: notesData, isPending: notesLoading } = useNotesQuery(userId)
 
-  const isLoading =
-    sessionPending ||
-    spacesLoading ||
-    todayLoading ||
-    upcomingLoading ||
-    unscheduledLoading ||
-    overdueLoading ||
-    goalsLoading ||
-    notesLoading
+  const isLoading = sessionPending
 
-  const refreshData = useCallback(() => {
-    window.location.reload()
-  }, [])
+  const refreshTasks = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.listTasks"] })
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getTodayTasks"] })
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getUpcomingDaysTasks"] })
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getUnscheduledTasks"] })
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getOverdueTasks"] })
+  }, [queryClient])
+
+  const refreshNotes = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.notes.listNotes"] })
+  }, [queryClient])
 
   const todayTasks = useMemo(() => todayTasksData ?? [], [todayTasksData])
   const upcomingTasks = useMemo(() => upcomingTasksData ?? [], [upcomingTasksData])
@@ -115,7 +118,7 @@ export default function Home() {
     <div className="container mx-auto max-w-4xl space-y-6 py-6">
       <Header
         userId={userId}
-        onSuccess={refreshData}
+        onSuccess={refreshTasks}
         taskCount={todayOverviewData.total}
         completedCount={todayOverviewData.completed}
       />
@@ -125,6 +128,7 @@ export default function Home() {
         completedTasks={todayOverviewData.completed}
         overdueCount={todayOverviewData.overdue}
         highPriorityPending={todayOverviewData.highPriority}
+        isLoading={todayLoading}
       />
 
       <SpaceBar
@@ -132,39 +136,69 @@ export default function Home() {
         selectedSpaceId={selectedSpaceId}
         onSelectSpace={setSelectedSpaceId}
         taskCounts={taskCountsBySpace}
+        isLoading={spacesLoading}
       />
 
       {selectedDate ? (
-        <div className="space-y-2">
-          <h2 className="text-lg font-semibold">
-            {new Date(selectedDate).toLocaleDateString("en-US", {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-            })}
-          </h2>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">
+              {new Date(selectedDate).toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+            </h2>
+            <Button variant="ghost" size="sm" onClick={() => setSelectedDate(null)}>
+              Show Today&apos;s Tasks
+            </Button>
+          </div>
           <TimeBasedTaskView
-            tasks={todayTasks.filter(t => {
+            tasks={upcomingTasks.filter(t => {
               const taskDate = new Date(t.date)
               const selected = new Date(selectedDate)
               return taskDate.toDateString() === selected.toDateString()
             })}
-            onSuccess={refreshData}
+            onSuccess={refreshTasks}
+            isLoading={upcomingLoading}
           />
+          <UpcomingDaysStrip
+            tasks={upcomingTasks}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            isLoading={upcomingLoading}
+          />
+          <NotesQuickAccess
+            notes={filteredNotes}
+            userId={userId}
+            onSuccess={refreshNotes}
+            isLoading={notesLoading}
+          />
+          <PriorityInbox tasks={filteredUnscheduled} onSuccess={refreshTasks} isLoading={unscheduledLoading} />
         </div>
       ) : (
         <>
-          <TimeBasedTaskView tasks={todayTasks} onSuccess={refreshData} />
+          <TimeBasedTaskView tasks={todayTasks} onSuccess={refreshTasks} isLoading={todayLoading} />
 
-          <RecurringTasksStrip tasks={todayTasks} onSuccess={refreshData} />
+          <RecurringTasksStrip tasks={todayTasks} onSuccess={refreshTasks} isLoading={todayLoading} />
 
-          <UpcomingDaysStrip tasks={upcomingTasks} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+          <UpcomingDaysStrip
+            tasks={upcomingTasks}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            isLoading={upcomingLoading}
+          />
 
-          <GoalsProgressSection goals={filteredGoals} />
+          <GoalsProgressSection goals={filteredGoals} isLoading={goalsLoading} />
 
-          <NotesQuickAccess notes={filteredNotes} userId={userId} onSuccess={refreshData} />
+          <NotesQuickAccess
+            notes={filteredNotes}
+            userId={userId}
+            onSuccess={refreshNotes}
+            isLoading={notesLoading}
+          />
 
-          <PriorityInbox tasks={filteredUnscheduled} onSuccess={refreshData} />
+          <PriorityInbox tasks={filteredUnscheduled} onSuccess={refreshTasks} isLoading={unscheduledLoading} />
         </>
       )}
     </div>

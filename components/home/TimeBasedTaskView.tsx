@@ -1,11 +1,12 @@
 "use client"
 
-import { memo, useMemo, useState } from "react"
+import { useState } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
 import { Check, Clock, Repeat } from "lucide-react"
 import { useUpdateTaskMutation } from "@/hooks/task/queries"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Skeleton } from "@/components/ui/skeleton"
 
 type TaskStatus = "pending" | "in_progress" | "done" | "archived"
 type Priority = "low" | "medium" | "high"
@@ -35,6 +36,7 @@ interface TimeBasedTaskViewProps {
   tasks: Task[]
   onTaskClick?: (taskId: Id<"task">) => void
   onSuccess?: () => void
+  isLoading?: boolean
 }
 
 const priorityColors: Record<Priority, string> = {
@@ -57,13 +59,43 @@ function isPastDue(task: Task): boolean {
   return endTime < now
 }
 
-export const TimeBasedTaskView = memo(function TimeBasedTaskView({
-  tasks,
-  onTaskClick,
-  onSuccess,
-}: TimeBasedTaskViewProps) {
+function TaskViewSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-16" />
+        <div className="space-y-1">
+          <div className="flex items-center gap-3 rounded-lg p-2">
+            <Skeleton className="h-4 w-4 rounded" />
+            <Skeleton className="h-4 flex-1" />
+          </div>
+          <div className="flex items-center gap-3 rounded-lg p-2">
+            <Skeleton className="h-4 w-4 rounded" />
+            <Skeleton className="h-4 flex-1" />
+          </div>
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-20" />
+        <div className="space-y-1">
+          <div className="flex items-center gap-3 rounded-lg p-2">
+            <Skeleton className="h-4 w-4 rounded" />
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 flex-1" />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function TimeBasedTaskView({ tasks, onTaskClick, onSuccess, isLoading }: TimeBasedTaskViewProps) {
   const [expandedTaskId, setExpandedTaskId] = useState<Id<"task"> | null>(null)
   const updateTask = useUpdateTaskMutation()
+
+  if (isLoading) {
+    return <TaskViewSkeleton />
+  }
 
   const { allDayTasks, scheduledTasks, now } = useMemo(() => {
     const now = new Date().getTime()
@@ -99,6 +131,14 @@ export const TimeBasedTaskView = memo(function TimeBasedTaskView({
 
   const toggleExpand = (taskId: Id<"task">) => {
     setExpandedTaskId(prev => (prev === taskId ? null : taskId))
+  }
+
+  if (tasks.length === 0 && !isLoading) {
+    return (
+      <div className="rounded-lg border border-dashed p-8 text-center">
+        <p className="text-muted-foreground">No tasks scheduled for this date</p>
+      </div>
+    )
   }
 
   if (tasks.length === 0) {
@@ -179,7 +219,7 @@ export const TimeBasedTaskView = memo(function TimeBasedTaskView({
       )}
     </div>
   )
-})
+}
 
 interface TaskItemProps {
   task: Task
