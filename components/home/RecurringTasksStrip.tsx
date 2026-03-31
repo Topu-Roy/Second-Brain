@@ -90,10 +90,11 @@ export function RecurringTasksStrip({ tasks, onTaskClick, onSuccess, isLoading }
     t => t.taskType === "instance" && t.recurringTaskId && t.status !== "done" && t.status !== "archived"
   )
 
-  async function handleToggleComplete(task: Task) {
+  function handleToggleComplete(task: Task) {
     const newStatus: TaskStatus = task.status === "done" ? "pending" : "done"
-    await updateTask.mutateAsync({ taskId: task._id, status: newStatus })
-    onSuccess?.()
+    void updateTask.mutateAsync({ taskId: task._id, status: newStatus }).then(() => {
+      onSuccess?.()
+    })
   }
 
   if (recurringTasks.length === 0) {

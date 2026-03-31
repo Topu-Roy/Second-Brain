@@ -2,6 +2,7 @@
 
 import { type Id } from "@/convex/_generated/dataModel"
 import { FileText, Link2 } from "lucide-react"
+import { useNotesQuery } from "@/hooks/note/queries"
 import { CreateNoteDialog } from "@/components/note/CreateNoteDialog"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
@@ -18,11 +19,10 @@ interface Note {
 }
 
 type NotesQuickAccessProps = {
-  notes: Note[]
   userId: string
+  spaceId?: Id<"space">
   onNoteClick?: (noteId: Id<"note">) => void
   onSuccess?: () => void
-  isLoading?: boolean
 }
 
 function formatRelativeTime(timestamp: number): string {
@@ -78,14 +78,23 @@ function NotesSkeleton() {
   )
 }
 
-export function NotesQuickAccess({ notes, userId, onNoteClick, onSuccess, isLoading }: NotesQuickAccessProps) {
+function noopCallback() {
+  void 0
+}
+
+export function NotesQuickAccess({ userId, spaceId, onNoteClick, onSuccess }: NotesQuickAccessProps) {
+  const { data: notesData, isPending: isLoading } = useNotesQuery(userId)
+
+  const notes = (notesData ?? []) as Note[]
+  const filteredNotes = spaceId ? notes.filter(n => n.spaceId === spaceId) : notes
+
   if (isLoading) {
     return <NotesSkeleton />
   }
 
   const recentNotes = [...notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3)
 
-  if (notes.length === 0) {
+  if (filteredNotes.length === 0) {
     return (
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -95,7 +104,7 @@ export function NotesQuickAccess({ notes, userId, onNoteClick, onSuccess, isLoad
           <p className="text-sm text-muted-foreground">No notes yet</p>
           <CreateNoteDialog
             userId={userId}
-            onSuccess={onSuccess ?? (() => {})}
+            onSuccess={onSuccess ?? noopCallback}
             triggerVariant="outline"
             triggerSize="sm"
             showLabel={true}
@@ -111,7 +120,7 @@ export function NotesQuickAccess({ notes, userId, onNoteClick, onSuccess, isLoad
         <h2 className="text-lg font-semibold">Notes</h2>
         <CreateNoteDialog
           userId={userId}
-          onSuccess={onSuccess ?? (() => {})}
+          onSuccess={onSuccess ?? noopCallback}
           triggerVariant="ghost"
           triggerSize="sm"
           showLabel={true}

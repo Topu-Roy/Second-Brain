@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
 import { ChevronRight, Target } from "lucide-react"
+import { useGoalsWithProgressQuery } from "@/hooks/goal/queries"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -27,10 +28,10 @@ interface Goal {
 }
 
 type GoalsProgressSectionProps = {
-  goals: Goal[]
+  userId: string
+  spaceId?: Id<"space">
   onGoalClick?: (goalId: Id<"goal">) => void
   onAddTask?: (goalId: Id<"goal">) => void
-  isLoading?: boolean
 }
 
 const priorityColors: Record<Priority, string> = {
@@ -82,14 +83,18 @@ function GoalsSkeleton() {
   )
 }
 
-export function GoalsProgressSection({ goals, onGoalClick, onAddTask, isLoading }: GoalsProgressSectionProps) {
+export function GoalsProgressSection({ userId, spaceId, onGoalClick, onAddTask }: GoalsProgressSectionProps) {
   const [expandedGoalId, setExpandedGoalId] = useState<Id<"goal"> | null>(null)
+  const { data: goalsData, isPending: isLoading } = useGoalsWithProgressQuery(userId)
+
+  const goals = (goalsData ?? []) as Goal[]
+  const filteredGoals = spaceId ? goals.filter(g => g.spaceId === spaceId) : goals
 
   if (isLoading) {
     return <GoalsSkeleton />
   }
 
-  const activeGoals = goals.filter(g => g.status !== "done" && g.status !== "archived").slice(0, 3)
+  const activeGoals = filteredGoals.filter(g => g.status !== "done" && g.status !== "archived").slice(0, 3)
 
   function toggleExpand(goalId: Id<"goal">) {
     setExpandedGoalId(prev => (prev === goalId ? null : goalId))

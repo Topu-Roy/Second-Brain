@@ -1,22 +1,13 @@
 "use client"
 
 import { type Id } from "@/convex/_generated/dataModel"
+import { useSpacesQuery, useTodayTasksQuery } from "@/hooks/space/queries"
 import { Skeleton } from "@/components/ui/skeleton"
 
-interface Space {
-  _id: Id<"space">
-  name: string
-  type: string
-  imageUrl?: string
-  order?: number
-}
-
 type SpaceBarProps = {
-  spaces: Space[]
+  userId: string
   selectedSpaceId: Id<"space"> | null
   onSelectSpace: (spaceId: Id<"space"> | null) => void
-  taskCounts: Record<string, number>
-  isLoading?: boolean
 }
 
 const SPACE_COLORS: Record<string, string> = {
@@ -37,10 +28,23 @@ const SPACE_COLORS: Record<string, string> = {
   other: "bg-gray-500",
 }
 
-export function SpaceBar({ spaces, selectedSpaceId, onSelectSpace, taskCounts, isLoading }: SpaceBarProps) {
+export function SpaceBar({ userId, selectedSpaceId, onSelectSpace }: SpaceBarProps) {
+  const { data: spacesData, isPending: spacesLoading } = useSpacesQuery(userId)
+  const { data: todayTasksData } = useTodayTasksQuery(userId)
+
+  const spaces = spacesData ?? []
+  const todayTasks = todayTasksData ?? []
+
   const sortedSpaces = [...spaces].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
 
-  if (isLoading) {
+  const taskCountsBySpace: Record<string, number> = {}
+  todayTasks.forEach(task => {
+    if (task.spaceId) {
+      taskCountsBySpace[task.spaceId] = (taskCountsBySpace[task.spaceId] ?? 0) + 1
+    }
+  })
+
+  if (spacesLoading) {
     return (
       <div className="scrollbar-hide flex gap-2 overflow-x-auto pb-2">
         <Skeleton className="h-9 w-12 rounded-full" />
@@ -63,8 +67,8 @@ export function SpaceBar({ spaces, selectedSpaceId, onSelectSpace, taskCounts, i
       </button>
 
       {sortedSpaces.map(space => {
-        const count = taskCounts[space._id] || 0
-        const colorClass = SPACE_COLORS[space.type] || SPACE_COLORS.other
+        const count = taskCountsBySpace[space._id] ?? 0
+        const colorClass = SPACE_COLORS[space.type] ?? SPACE_COLORS.other
 
         return (
           <button

@@ -4,15 +4,7 @@ import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { type Id } from "@/convex/_generated/dataModel"
 import { authClient } from "@/lib/auth-client"
-import { useGoalsWithProgressQuery } from "@/hooks/goal/queries"
-import { useNotesQuery } from "@/hooks/note/queries"
-import {
-  useOverdueTasksQuery,
-  useSpacesQuery,
-  useTodayTasksQuery,
-  useUnscheduledTasksQuery,
-  useUpcomingDaysTasksQuery,
-} from "@/hooks/space/queries"
+import { useTodayTasksQuery, useUpcomingDaysTasksQuery } from "@/hooks/space/queries"
 import { GoalsProgressSection } from "@/components/home/GoalsProgressSection"
 import { Header } from "@/components/home/Header"
 import { NotesQuickAccess } from "@/components/home/NotesQuickAccess"
@@ -33,57 +25,28 @@ export default function Home() {
 
   const userId = session?.user.id ?? ""
 
-  const { data: spacesData, isPending: spacesLoading } = useSpacesQuery(userId)
   const { data: todayTasksData, isPending: todayLoading } = useTodayTasksQuery(
     userId,
     selectedSpaceId ?? undefined
   )
   const { data: upcomingTasksData, isPending: upcomingLoading } = useUpcomingDaysTasksQuery(userId, 7)
-  const { data: unscheduledTasksData, isPending: unscheduledLoading } = useUnscheduledTasksQuery(userId)
-  const { data: overdueTasksData } = useOverdueTasksQuery(userId)
-  const { data: goalsData, isPending: goalsLoading } = useGoalsWithProgressQuery(userId)
-  const { data: notesData, isPending: notesLoading } = useNotesQuery(userId)
 
   const isLoading = sessionPending
 
   function refreshTasks() {
-    queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.listTasks"] })
-    queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getTodayTasks"] })
-    queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getUpcomingDaysTasks"] })
-    queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getUnscheduledTasks"] })
-    queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getOverdueTasks"] })
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.listTasks"] })
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getTodayTasks"] })
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getUpcomingDaysTasks"] })
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getUnscheduledTasks"] })
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.tasks.getOverdueTasks"] })
   }
 
   function refreshNotes() {
-    queryClient.invalidateQueries({ queryKey: ["convex-query:api.notes.listNotes"] })
+    void queryClient.invalidateQueries({ queryKey: ["convex-query:api.notes.listNotes"] })
   }
 
   const todayTasks = todayTasksData ?? []
   const upcomingTasks = upcomingTasksData ?? []
-  const unscheduledTasks = unscheduledTasksData ?? []
-  const overdueTasks = overdueTasksData ?? []
-  const goals = goalsData ?? []
-  const notes = notesData ?? []
-
-  const filteredGoals = selectedSpaceId ? goals.filter(g => g.spaceId === selectedSpaceId) : goals
-  const filteredNotes = selectedSpaceId ? notes.filter(n => n.spaceId === selectedSpaceId) : notes
-  const filteredUnscheduled = selectedSpaceId
-    ? unscheduledTasks.filter(t => t.spaceId === selectedSpaceId)
-    : unscheduledTasks
-
-  const todayOverviewData = {
-    total: todayTasks.length,
-    completed: todayTasks.filter(t => t.status === "done").length,
-    overdue: overdueTasks.length,
-    highPriority: todayTasks.filter(t => t.priority === "high" && t.status !== "done").length,
-  }
-
-  const taskCountsBySpace: Record<string, number> = {}
-  todayTasks.forEach(task => {
-    if (task.spaceId) {
-      taskCountsBySpace[task.spaceId] = (taskCountsBySpace[task.spaceId] ?? 0) + 1
-    }
-  })
 
   if (isLoading) {
     return (
@@ -103,28 +66,11 @@ export default function Home() {
 
   return (
     <div className="container mx-auto max-w-4xl space-y-6 py-6">
-      <Header
-        userId={userId}
-        onSuccess={refreshTasks}
-        taskCount={todayOverviewData.total}
-        completedCount={todayOverviewData.completed}
-      />
+      <Header userId={userId} onSuccess={refreshTasks} />
 
-      <TodayOverview
-        totalTasks={todayOverviewData.total}
-        completedTasks={todayOverviewData.completed}
-        overdueCount={todayOverviewData.overdue}
-        highPriorityPending={todayOverviewData.highPriority}
-        isLoading={todayLoading}
-      />
+      <TodayOverview userId={userId} spaceId={selectedSpaceId ?? undefined} />
 
-      <SpaceBar
-        spaces={(spacesData ?? []) as Array<{ _id: Id<"space">; name: string; type: string; order?: number }>}
-        selectedSpaceId={selectedSpaceId}
-        onSelectSpace={setSelectedSpaceId}
-        taskCounts={taskCountsBySpace}
-        isLoading={spacesLoading}
-      />
+      <SpaceBar userId={userId} selectedSpaceId={selectedSpaceId} onSelectSpace={setSelectedSpaceId} />
 
       {selectedDate ? (
         <div className="space-y-4">
@@ -155,13 +101,8 @@ export default function Home() {
             onSelectDate={setSelectedDate}
             isLoading={upcomingLoading}
           />
-          <NotesQuickAccess
-            notes={filteredNotes}
-            userId={userId}
-            onSuccess={refreshNotes}
-            isLoading={notesLoading}
-          />
-          <PriorityInbox tasks={filteredUnscheduled} onSuccess={refreshTasks} isLoading={unscheduledLoading} />
+          <NotesQuickAccess userId={userId} spaceId={selectedSpaceId ?? undefined} onSuccess={refreshNotes} />
+          <PriorityInbox userId={session.user.id} onSuccess={refreshTasks} />
         </div>
       ) : (
         <>
@@ -176,16 +117,11 @@ export default function Home() {
             isLoading={upcomingLoading}
           />
 
-          <GoalsProgressSection goals={filteredGoals} isLoading={goalsLoading} />
+          <GoalsProgressSection userId={userId} spaceId={selectedSpaceId ?? undefined} />
 
-          <NotesQuickAccess
-            notes={filteredNotes}
-            userId={userId}
-            onSuccess={refreshNotes}
-            isLoading={notesLoading}
-          />
+          <NotesQuickAccess userId={userId} spaceId={selectedSpaceId ?? undefined} onSuccess={refreshNotes} />
 
-          <PriorityInbox tasks={filteredUnscheduled} onSuccess={refreshTasks} isLoading={unscheduledLoading} />
+          <PriorityInbox userId={userId} spaceId={selectedSpaceId ?? undefined} onSuccess={refreshTasks} />
         </>
       )}
     </div>

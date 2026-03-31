@@ -37,7 +37,7 @@ function UpcomingDaysSkeleton() {
     <div className="space-y-3">
       <Skeleton className="h-6 w-20" />
       <div className="flex gap-2 overflow-x-auto pb-2">
-        {[...Array(7)].map((_, i) => (
+        {Array.from({ length: 7 }).map((_, i) => (
           <div key={i} className="flex min-w-[3.5rem] flex-col items-center rounded-lg p-3">
             <Skeleton className="mb-1 h-3 w-8" />
             <Skeleton className="mb-1 h-5 w-6" />

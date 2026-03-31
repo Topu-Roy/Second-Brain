@@ -50,9 +50,9 @@ export function useSpaceQuery(spaceId: Id<"space"> | null) {
   })
 }
 
-export function useTodayTasksQuery(userId: string, spaceId?: Id<"space">) {
+export function useTodayTasksQuery(userId: string | undefined, spaceId?: Id<"space">) {
   return useQuery({
-    ...convexQuery(api.spaces.getTodayTasks, { userId, spaceId: spaceId ?? undefined }),
+    ...convexQuery(api.spaces.getTodayTasks, { userId: userId ?? "", spaceId: spaceId ?? undefined }),
     enabled: !!userId,
   })
 }

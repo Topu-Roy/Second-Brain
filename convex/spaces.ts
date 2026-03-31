@@ -152,9 +152,6 @@ export const getUnscheduledTasks = query({
     userId: v.string(),
   },
   handler: async (ctx, args) => {
-    const now = new Date()
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-
     const allTasks = await ctx.db
       .query("task")
       .withIndex("by_userId", q => q.eq("userId", args.userId))

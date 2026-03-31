@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
-import { Check, Clock, Repeat } from "lucide-react"
+import { Repeat } from "lucide-react"
 import { useUpdateTaskMutation } from "@/hooks/task/queries"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -32,7 +32,7 @@ interface Task {
   recurrence?: Record<string, unknown>
 }
 
-interface TimeBasedTaskViewProps {
+type TimeBasedTaskViewProps = {
   tasks: Task[]
   onTaskClick?: (taskId: Id<"task">) => void
   onSuccess?: () => void
@@ -89,6 +89,10 @@ function TaskViewSkeleton() {
   )
 }
 
+function noopToggle() {
+  void 0
+}
+
 export function TimeBasedTaskView({ tasks, onTaskClick, onSuccess, isLoading }: TimeBasedTaskViewProps) {
   const [expandedTaskId, setExpandedTaskId] = useState<Id<"task"> | null>(null)
   const updateTask = useUpdateTaskMutation()
@@ -103,17 +107,18 @@ export function TimeBasedTaskView({ tasks, onTaskClick, onSuccess, isLoading }: 
   const scheduledTasks = activeTasks
     .filter(t => !("isAllDay" in t.taskTime) || !t.taskTime.isAllDay)
     .sort((a, b) => {
-      const aTime = "startTime" in a.taskTime ? a.taskTime.startTime || 0 : 0
-      const bTime = "startTime" in b.taskTime ? b.taskTime.startTime || 0 : 0
+      const aTime = "startTime" in a.taskTime ? (a.taskTime.startTime ?? 0) : 0
+      const bTime = "startTime" in b.taskTime ? (b.taskTime.startTime ?? 0) : 0
       return aTime - bTime
     })
 
   const completedTasks = tasks.filter(t => t.status === "done" || t.status === "archived")
 
-  const handleToggleComplete = async (task: Task) => {
+  function handleToggleComplete(task: Task) {
     const newStatus: TaskStatus = task.status === "done" ? "pending" : "done"
-    await updateTask.mutateAsync({ taskId: task._id, status: newStatus })
-    onSuccess?.()
+    void updateTask.mutateAsync({ taskId: task._id, status: newStatus }).then(() => {
+      onSuccess?.()
+    })
   }
 
   const toggleExpand = (taskId: Id<"task">) => {
@@ -184,9 +189,9 @@ export function TimeBasedTaskView({ tasks, onTaskClick, onSuccess, isLoading }: 
             })}
           </div>
         </div>
-      )}
+      ) : null}
 
-      {completedTasks.length > 0 && (
+      {completedTasks.length > 0 ? (
         <div className="space-y-2 pt-2">
           <h3 className="text-sm font-medium text-muted-foreground">Completed</h3>
           <div className="space-y-1">
@@ -196,19 +201,19 @@ export function TimeBasedTaskView({ tasks, onTaskClick, onSuccess, isLoading }: 
                 task={task}
                 isExpanded={false}
                 onToggleComplete={handleToggleComplete}
-                onToggleExpand={() => {}}
+                onToggleExpand={noopToggle}
                 onTaskClick={onTaskClick}
                 isCompleted
               />
             ))}
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   )
 }
 
-interface TaskItemProps {
+type TaskItemProps = {
   task: Task
   isExpanded: boolean
   onToggleComplete: (task: Task) => void
@@ -259,20 +264,22 @@ function TaskItem({
           >
             {task.name}
           </span>
-          {task.taskType === "instance" && <Repeat className="h-3 w-3 text-muted-foreground" />}
-          {isLate && (
+          {task.taskType === "instance" ? <Repeat className="h-3 w-3 text-muted-foreground" /> : null}
+          {isLate ? (
             <Badge variant="destructive" className="h-5 text-xs">
               Late
             </Badge>
-          )}
+          ) : null}
         </div>
-        {isExpanded && task.description && <p className="text-xs text-muted-foreground">{task.description}</p>}
-        {isExpanded && (
+        {isExpanded && task.description ? (
+          <p className="text-xs text-muted-foreground">{task.description}</p>
+        ) : null}
+        {isExpanded ? (
           <div className="flex items-center gap-2 pt-1">
             <span className={`h-2 w-2 rounded-full ${priorityColors[task.priority]}`} />
             <span className="text-xs text-muted-foreground capitalize">{task.priority}</span>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   )

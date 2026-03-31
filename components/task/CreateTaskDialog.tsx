@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Calendar, Plus, Repeat } from "lucide-react"
+import { Plus, Repeat } from "lucide-react"
 import { toast } from "sonner"
 import {
   useCreateRecurringTaskMutation,

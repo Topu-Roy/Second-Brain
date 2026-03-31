@@ -1,24 +1,29 @@
 "use client"
 
+import { type Id } from "@/convex/_generated/dataModel"
 import { AlertCircle } from "lucide-react"
+import { useOverdueTasksQuery, useTodayTasksQuery } from "@/hooks/space/queries"
 import { Skeleton } from "@/components/ui/skeleton"
 
 type TodayOverviewProps = {
-  totalTasks: number
-  completedTasks: number
-  overdueCount: number
-  highPriorityPending: number
-  isLoading?: boolean
+  userId: string
+  spaceId: Id<"space"> | undefined
 }
 
-export function TodayOverview({
-  totalTasks,
-  completedTasks,
-  overdueCount,
-  highPriorityPending,
-  isLoading,
-}: TodayOverviewProps) {
-  const progress = totalTasks === 0 ? 0 : (completedTasks / totalTasks) * 100
+export function TodayOverview({ userId, spaceId }: TodayOverviewProps) {
+  const { data: todayTasksData, isPending: todayLoading } = useTodayTasksQuery(userId, spaceId)
+  const { data: overdueTasksData, isPending: overdueLoading } = useOverdueTasksQuery(userId)
+
+  const todayTasks = todayTasksData ?? []
+  const overdueTasks = overdueTasksData ?? []
+
+  const total = todayTasks.length
+  const completed = todayTasks.filter(t => t.status === "done").length
+  const overdue = overdueTasks.length
+  const highPriority = todayTasks.filter(t => t.priority === "high" && t.status !== "done").length
+  const progress = total === 0 ? 0 : (completed / total) * 100
+
+  const isLoading = todayLoading || overdueLoading
 
   if (isLoading) {
     return (
@@ -32,7 +37,7 @@ export function TodayOverview({
     )
   }
 
-  if (totalTasks === 0) {
+  if (total === 0) {
     return (
       <div className="rounded-lg border p-4 text-center">
         <p className="text-muted-foreground">Nothing planned, enjoy your day or add something</p>
@@ -72,19 +77,19 @@ export function TodayOverview({
 
       <div className="flex-1">
         <p className="text-lg font-medium">
-          {completedTasks} of {totalTasks} tasks done
+          {completed} of {total} tasks done
         </p>
-        {highPriorityPending > 0 ? (
+        {highPriority > 0 ? (
           <p className="flex items-center gap-1 text-sm text-orange-500">
             <AlertCircle className="h-3 w-3" />
-            {highPriorityPending} high priority task needs attention
+            {highPriority} high priority task needs attention
           </p>
         ) : null}
       </div>
 
-      {overdueCount > 0 ? (
+      {overdue > 0 ? (
         <div className="rounded-full bg-destructive/10 px-3 py-1 text-sm font-medium text-destructive">
-          {overdueCount} overdue
+          {overdue} overdue
         </div>
       ) : null}
     </div>

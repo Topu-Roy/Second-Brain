@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { type Id } from "@/convex/_generated/dataModel"
 import { Calendar, Check, Folder, Inbox, Trash2 } from "lucide-react"
+import { useUnscheduledTasksQuery } from "@/hooks/space/queries"
 import { useDeleteTaskMutation, useUpdateTaskMutation } from "@/hooks/task/queries"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -24,12 +25,12 @@ interface Task {
 }
 
 type PriorityInboxProps = {
-  tasks: Task[]
-  onTaskClick?: (taskId: Id<"task">) => void
+  userId: string
+  spaceId?: Id<"space">
+  _onTaskClick?: (taskId: Id<"task">) => void
   onSchedule?: (taskId: Id<"task">) => void
   onAssignSpace?: (taskId: Id<"task">) => void
   onSuccess?: () => void
-  isLoading?: boolean
 }
 
 const priorityColors: Record<Priority, string> = {
@@ -75,41 +76,47 @@ function InboxSkeleton() {
 }
 
 export function PriorityInbox({
-  tasks,
-  onTaskClick,
+  userId,
+  spaceId,
+  _onTaskClick,
   onSchedule,
   onAssignSpace,
   onSuccess,
-  isLoading,
 }: PriorityInboxProps) {
   const [expandedTaskId, setExpandedTaskId] = useState<Id<"task"> | null>(null)
   const updateTask = useUpdateTaskMutation()
   const deleteTask = useDeleteTaskMutation()
+  const { data: unscheduledTasksData, isPending: isLoading } = useUnscheduledTasksQuery(userId)
+
+  const unscheduledTasks = (unscheduledTasksData ?? []) as Task[]
+  const filteredTasks = spaceId ? unscheduledTasks.filter(t => t.spaceId === spaceId) : unscheduledTasks
 
   if (isLoading) {
     return <InboxSkeleton />
   }
 
-  const handleToggleComplete = async (task: Task) => {
+  function handleToggleComplete(task: Task) {
     const newStatus: TaskStatus = task.status === "done" ? "pending" : "done"
-    await updateTask.mutateAsync({ taskId: task._id, status: newStatus })
-    onSuccess?.()
+    void updateTask.mutateAsync({ taskId: task._id, status: newStatus }).then(() => {
+      onSuccess?.()
+    })
   }
 
-  const handleDelete = async (taskId: Id<"task">) => {
-    await deleteTask.mutateAsync({ taskId })
-    onSuccess?.()
+  function handleDelete(taskId: Id<"task">) {
+    void deleteTask.mutateAsync({ taskId }).then(() => {
+      onSuccess?.()
+    })
   }
 
-  const toggleExpand = (taskId: Id<"task">) => {
+  function toggleExpand(taskId: Id<"task">) {
     setExpandedTaskId(prev => (prev === taskId ? null : taskId))
   }
 
-  const unscheduledTasks = tasks.filter(
+  const tasksToShow = filteredTasks.filter(
     t => !t.spaceId && !t.goalId && t.status !== "done" && t.status !== "archived"
   )
 
-  if (unscheduledTasks.length === 0) {
+  if (tasksToShow.length === 0) {
     return (
       <div className="space-y-3">
         <div className="flex items-center gap-2">
@@ -130,13 +137,11 @@ export function PriorityInbox({
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold">Needs attention</h2>
-        {unscheduledTasks.length > 0 ? (
-          <Badge variant="secondary">{unscheduledTasks.length} unscheduled</Badge>
-        ) : null}
+        {tasksToShow.length > 0 ? <Badge variant="secondary">{tasksToShow.length} unscheduled</Badge> : null}
       </div>
 
       <div className="space-y-2">
-        {unscheduledTasks.map(task => (
+        {tasksToShow.map(task => (
           <div key={task._id} className="group relative rounded-lg border p-3 transition-colors hover:bg-muted/50">
             <div className="flex cursor-pointer items-start gap-3" onClick={() => toggleExpand(task._id)}>
               <div
