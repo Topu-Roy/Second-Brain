@@ -21,6 +21,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Field, FieldError, FieldGroup, FieldLabel } from "../ui/field"
 import { PasskeyManagement } from "./passkeyManagement"
@@ -147,7 +148,10 @@ export function PasskeyManager() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           {isPending ? (
-            <p>Loading passkeys...</p>
+            <div className="space-y-2">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
           ) : (
             <PasskeyManagement setIsDialogOpen={handleSetDialogOpen} passkeys={passkeys ?? []} />
           )}

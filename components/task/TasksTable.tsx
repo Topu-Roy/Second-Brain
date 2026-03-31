@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { CreateTaskDialog } from "./CreateTaskDialog"
 import { TaskRowActions } from "./TaskRowActions"
@@ -235,8 +236,12 @@ export function TasksTable({ userId }: TasksTableProps) {
             <TableBody>
               {isPending ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">
-                    Loading tasks...
+                  <TableCell colSpan={5}>
+                    <div className="space-y-3">
+                      <Skeleton className="h-6 w-full" />
+                      <Skeleton className="h-6 w-full" />
+                      <Skeleton className="h-6 w-3/4" />
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : tasks.length === 0 ? (

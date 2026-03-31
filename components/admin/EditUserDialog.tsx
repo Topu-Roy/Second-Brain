@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { toast } from "sonner"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
-interface User {
+type User = {
   id: string
   name: string
   email: string
@@ -35,19 +35,19 @@ type EditUserDialogProps = {
 export function EditUserDialog({ user, open, onOpenChange, onUpdated }: EditUserDialogProps) {
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
-    name: "",
-    role: "",
+    name: user?.name ?? "",
+    role: user?.role ?? "user",
   })
 
-  useEffect(() => {
-    if (user) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+  const handleOpenChange = (isOpen: boolean) => {
+    if (isOpen && user) {
       setFormData({
         name: user.name ?? "",
         role: user.role ?? "user",
       })
     }
-  }, [user])
+    onOpenChange(isOpen)
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -87,7 +87,7 @@ export function EditUserDialog({ user, open, onOpenChange, onUpdated }: EditUser
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
