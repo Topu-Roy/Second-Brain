@@ -149,6 +149,7 @@ export const tables = {
     taskId: v.optional(v.id("task")),
     title: v.optional(v.string()),
     content: v.string(),
+    createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_userId", ["userId"])

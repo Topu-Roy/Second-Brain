@@ -13,12 +13,27 @@ interface Note {
   spaceId?: Id<"space">
   goalId?: Id<"goal">
   taskId?: Id<"task">
+  createdAt?: number
   updatedAt: number
 }
 
 export function useNotesQuery(userId: string, limit?: number) {
   return useQuery({
     ...convexQuery(api.notes.listNotes, { userId, limit }),
+    enabled: !!userId,
+  })
+}
+
+export function useAllNotesQuery(userId: string) {
+  return useQuery({
+    ...convexQuery(api.notes.getAllNotes, { userId }),
+    enabled: !!userId,
+  })
+}
+
+export function useSearchNotesQuery(userId: string, query: string) {
+  return useQuery({
+    ...convexQuery(api.notes.searchNotes, { userId, query }),
     enabled: !!userId,
   })
 }

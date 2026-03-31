@@ -17,6 +17,39 @@ export const listNotes = query({
   },
 })
 
+export const getAllNotes = query({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    const notes = await ctx.db
+      .query("note")
+      .withIndex("by_userId", q => q.eq("userId", args.userId))
+      .collect()
+
+    return notes.sort((a, b) => b.updatedAt - a.updatedAt)
+  },
+})
+
+export const searchNotes = query({
+  args: { userId: v.string(), query: v.string() },
+  handler: async (ctx, args) => {
+    if (!args.query.trim()) {
+      const notes = await ctx.db
+        .query("note")
+        .withIndex("by_userId", q => q.eq("userId", args.userId))
+        .collect()
+
+      return notes.sort((a, b) => b.updatedAt - a.updatedAt)
+    }
+
+    const results = await ctx.db
+      .query("note")
+      .withSearchIndex("search_content", q => q.search("content", args.query).eq("userId", args.userId))
+      .collect()
+
+    return results.sort((a, b) => b.updatedAt - a.updatedAt)
+  },
+})
+
 export const getNoteById = query({
   args: { noteId: v.id("note") },
   handler: async (ctx, args) => {
@@ -59,9 +92,11 @@ export const createNote = mutation({
     taskId: v.optional(v.id("task")),
   },
   handler: async (ctx, args) => {
+    const now = Date.now()
     const noteId = await ctx.db.insert("note", {
       ...args,
-      updatedAt: Date.now(),
+      createdAt: now,
+      updatedAt: now,
     })
     return noteId
   },
