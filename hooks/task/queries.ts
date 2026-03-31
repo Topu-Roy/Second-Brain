@@ -56,6 +56,17 @@ export function useListTasksQuery(
   })
 }
 
+export function useListTasksByStatusQuery(userId: string, search?: string, priority?: string) {
+  return useQuery({
+    ...convexQuery(api.tasks.listTasksByStatus, {
+      userId,
+      search,
+      priority,
+    }),
+    enabled: !!userId,
+  })
+}
+
 export function useGetTaskQuery(taskId: Id<"task"> | null) {
   return useQuery({
     ...convexQuery(api.tasks.getTaskById, { taskId: taskId! }),
@@ -103,6 +114,12 @@ export function useDeleteTaskMutation() {
 export function useDeleteRecurringTaskMutation() {
   return useMutation({
     mutationFn: useConvexMutation(api.tasks.deleteRecurringTask),
+  })
+}
+
+export function useUpdateTaskStatusMutation() {
+  return useMutation({
+    mutationFn: useConvexMutation(api.tasks.updateTaskStatus),
   })
 }
 

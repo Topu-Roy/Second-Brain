@@ -18,6 +18,8 @@ type Recurrence =
   | { frequency: "monthly"; endDate?: number; maxOccurrences?: number }
   | { frequency: "yearly"; endDate?: number; maxOccurrences?: number }
 
+type TaskStatus = "pending" | "in_progress" | "done" | "archived"
+
 function expandRecurrence(recurrence: Recurrence, from: Date, days = 90): Date[] {
   const dates: Date[] = []
   const cursor = new Date(from)
@@ -102,6 +104,51 @@ export const listTasks = query({
     tasks = tasks.slice(args.skip, args.skip + args.limit)
 
     return { tasks, total }
+  },
+})
+
+export const listTasksByStatus = query({
+  args: {
+    userId: v.string(),
+    search: v.optional(v.string()),
+    priority: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const tasksQuery = ctx.db.query("task").withIndex("by_userId", q => q.eq("userId", args.userId))
+
+    let tasks = await tasksQuery.filter(q => q.neq(q.field("taskType"), "template")).collect()
+
+    if (args.search) {
+      const searchLower = args.search.toLowerCase()
+      tasks = tasks.filter(
+        t =>
+          t.name.toLowerCase().includes(searchLower) ||
+          (t.description?.toLowerCase().includes(searchLower) ?? false)
+      )
+    }
+
+    if (args.priority && args.priority !== "all") {
+      tasks = tasks.filter(t => t.priority === args.priority)
+    }
+
+    const columns: Record<TaskStatus, typeof tasks> = {
+      pending: [],
+      in_progress: [],
+      done: [],
+      archived: [],
+    }
+
+    for (const task of tasks) {
+      if (columns[task.status]) {
+        columns[task.status].push(task)
+      }
+    }
+
+    for (const status of Object.keys(columns) as TaskStatus[]) {
+      columns[status].sort((a, b) => a.order - b.order)
+    }
+
+    return columns
   },
 })
 
@@ -302,6 +349,16 @@ export const generateInstances = internalMutation({
         recurrence: undefined,
       })
     }
+  },
+})
+
+export const updateTaskStatus = mutation({
+  args: {
+    taskId: v.id("task"),
+    status: v.union(v.literal("pending"), v.literal("in_progress"), v.literal("done"), v.literal("archived")),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch("task", args.taskId, { status: args.status, updatedAt: Date.now() })
   },
 })
 
