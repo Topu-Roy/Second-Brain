@@ -1,23 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import {
-  closestCorners,
-  DndContext,
-  DragOverlay,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type DragStartEvent,
-} from "@dnd-kit/core"
-import { sortableKeyboardCoordinates } from "@dnd-kit/sortable"
+import { type Doc } from "@/convex/_generated/dataModel"
+import { DragDropProvider, DragOverlay } from "@dnd-kit/react"
 import {
   useListTasksByStatusQuery,
+  useUpdateTaskOrderMutation,
   useUpdateTaskStatusMutation,
-  type Task,
-  type TaskStatus,
 } from "@/hooks/task/queries"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,6 +15,9 @@ import { Spinner } from "@/components/ui/spinner"
 import { CreateTaskDialog } from "./CreateTaskDialog"
 import { KanbanColumn, KanbanColumnSkeleton } from "./KanbanColumn"
 import { TaskCard } from "./TaskCard"
+
+type TaskStatus = "pending" | "in_progress" | "done" | "archived"
+type Task = Doc<"task">
 
 const COLUMNS: { id: TaskStatus; title: string }[] = [
   { id: "pending", title: "To Do" },
@@ -42,11 +34,7 @@ export function KanbanBoard({ userId }: { userId: string }) {
   const [search, setSearch] = useState("")
   const [priorityFilter, setPriorityFilter] = useState<string>("all")
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [optimisticUpdate, setOptimisticUpdate] = useState<{
-    taskId: string
-    fromStatus: TaskStatus
-    toStatus: TaskStatus
-  } | null>(null)
+  const [optimisticBoard, setOptimisticBoard] = useState<TasksByStatus | null>(null)
 
   const {
     data: serverBoard,
@@ -56,33 +44,10 @@ export function KanbanBoard({ userId }: { userId: string }) {
     refetch,
   } = useListTasksByStatusQuery(userId, search || undefined, priorityFilter !== "all" ? priorityFilter : undefined)
   const updateStatusMutation = useUpdateTaskStatusMutation()
+  const updateOrderMutation = useUpdateTaskOrderMutation()
 
-  const board = serverBoard ?? emptyBoard
-
-  const displayBoard: TasksByStatus = optimisticUpdate
-    ? {
-        ...board,
-        [optimisticUpdate.fromStatus]: board[optimisticUpdate.fromStatus].filter(
-          t => t._id !== optimisticUpdate.taskId
-        ),
-        [optimisticUpdate.toStatus]: [
-          ...board[optimisticUpdate.toStatus],
-          board[optimisticUpdate.fromStatus].find(t => t._id === optimisticUpdate.taskId) ??
-            ({ _id: optimisticUpdate.taskId } as Task),
-        ],
-      }
-    : board
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  )
+  const board = (serverBoard ?? emptyBoard) as TasksByStatus
+  const displayBoard = optimisticBoard ?? board
 
   const findTask = (id: string, boardData: TasksByStatus): Task | undefined => {
     for (const columnTasks of Object.values(boardData)) {
@@ -92,18 +57,19 @@ export function KanbanBoard({ userId }: { userId: string }) {
     return undefined
   }
 
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveId(event.active.id as string)
+  const handleDragStart = (event: { operation: { source: { id: string | number } | null } }) => {
+    setActiveId(event.operation.source?.id != null ? String(event.operation.source.id) : null)
   }
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event
+  const handleDragEnd = (event: {
+    operation: { source: { id: string | number } | null; target: { id: string | number } | null }
+  }) => {
+    const { operation } = event
     setActiveId(null)
+    if (!operation.target || !operation.source) return
 
-    if (!over) return
-
-    const activeId = active.id as string
-    const overId = over.id as string
+    const activeId = String(operation.source.id)
+    const overId = String(operation.target.id)
 
     const activeTask = findTask(activeId, displayBoard)
     if (!activeTask) return
@@ -116,22 +82,57 @@ export function KanbanBoard({ userId }: { userId: string }) {
     if (overColumn) {
       newStatus = overColumn.id
     } else if (overTask) {
-      newStatus = overTask.status
+      newStatus = overTask.status as TaskStatus
     }
 
-    if (newStatus && newStatus !== activeTask.status) {
-      setOptimisticUpdate({ taskId: activeTask._id, fromStatus: activeTask.status, toStatus: newStatus })
+    if (!newStatus) return
+
+    if (newStatus !== activeTask.status) {
+      const prevBoard = displayBoard
+      const movedTask = { ...activeTask, status: newStatus }
+      setOptimisticBoard({
+        ...prevBoard,
+        [activeTask.status as TaskStatus]: prevBoard[activeTask.status as TaskStatus].filter(
+          (t: Task) => t._id !== activeTask._id
+        ),
+        [newStatus]: [...prevBoard[newStatus], movedTask],
+      })
 
       void updateStatusMutation
         .mutateAsync({ taskId: activeTask._id, status: newStatus })
         .then(() => {
-          setOptimisticUpdate(null)
+          setOptimisticBoard(null)
           void refetch()
         })
         .catch(() => {
-          setOptimisticUpdate(null)
+          setOptimisticBoard(null)
           void refetch()
         })
+    } else if (overTask && overTask._id !== activeTask._id) {
+      const columnTasks = displayBoard[newStatus]
+      const oldIndex = columnTasks.findIndex(t => t._id === activeTask._id)
+      const newIndex = columnTasks.findIndex(t => t._id === overTask._id)
+
+      if (oldIndex !== -1 && newIndex !== -1 && oldIndex !== newIndex) {
+        const reordered = [...columnTasks]
+        const [movedTask] = reordered.splice(oldIndex, 1)
+        reordered.splice(newIndex, 0, movedTask)
+
+        const prevBoard = displayBoard
+        setOptimisticBoard({
+          ...prevBoard,
+          [newStatus]: reordered,
+        })
+
+        const updates = reordered.map((task, index) =>
+          updateOrderMutation.mutateAsync({ taskId: task._id, newOrder: index })
+        )
+
+        void Promise.allSettled(updates).then(() => {
+          setOptimisticBoard(null)
+          void refetch()
+        })
+      }
     }
   }
 
@@ -189,12 +190,7 @@ export function KanbanBoard({ userId }: { userId: string }) {
           </p>
         </div>
       ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCorners}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-        >
+        <DragDropProvider onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
             {COLUMNS.map(column => {
               const columnTasks = displayBoard[column.id] || []
@@ -206,8 +202,8 @@ export function KanbanBoard({ userId }: { userId: string }) {
                   taskIds={columnTasks.map(t => t._id)}
                   count={columnTasks.length}
                 >
-                  {columnTasks.map(task => (
-                    <TaskCard key={task._id} task={task} />
+                  {columnTasks.map((task, index) => (
+                    <TaskCard key={task._id} task={task} index={index} />
                   ))}
                   {columnTasks.length === 0 ? (
                     <div className="flex flex-1 items-center justify-center py-8 text-sm text-muted-foreground">
@@ -223,11 +219,11 @@ export function KanbanBoard({ userId }: { userId: string }) {
             {activeId
               ? (() => {
                   const task = findTask(activeId, displayBoard)
-                  return task ? <TaskCard task={task} isDragging /> : null
+                  return task ? <TaskCard task={task} index={0} /> : null
                 })()
               : null}
           </DragOverlay>
-        </DndContext>
+        </DragDropProvider>
       )}
     </div>
   )

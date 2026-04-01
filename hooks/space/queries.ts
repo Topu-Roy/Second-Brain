@@ -2,11 +2,8 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { api } from "@/convex/_generated/api"
-import { type Id } from "@/convex/_generated/dataModel"
+import { type Doc, type Id } from "@/convex/_generated/dataModel"
 import { convexQuery, useConvexMutation } from "@convex-dev/react-query"
-
-type Priority = "low" | "medium" | "high"
-type TaskStatus = "pending" | "in_progress" | "done" | "archived"
 
 interface Space {
   _id: Id<"space">
@@ -19,22 +16,7 @@ interface Space {
   updatedAt: number
 }
 
-interface Task {
-  _id: Id<"task">
-  name: string
-  description?: string
-  date: number
-  taskTime: { isAllDay?: boolean; startTime?: number; endTime?: number }
-  priority: Priority
-  status: TaskStatus
-  updatedAt: number
-  userId: string
-  goalId?: Id<"goal">
-  spaceId?: Id<"space">
-  taskType?: "standalone" | "template" | "instance"
-  recurringTaskId?: Id<"task">
-  recurrence?: Record<string, unknown>
-}
+type Task = Doc<"task">
 
 export function useSpacesQuery(userId: string) {
   return useQuery({

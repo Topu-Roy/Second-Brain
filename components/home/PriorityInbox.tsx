@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { type Id } from "@/convex/_generated/dataModel"
+import { type Doc, type Id } from "@/convex/_generated/dataModel"
 import { Calendar, Check, Folder, Inbox, Trash2 } from "lucide-react"
 import { useUnscheduledTasksQuery } from "@/hooks/space/queries"
 import { useDeleteTaskMutation, useUpdateTaskMutation } from "@/hooks/task/queries"
@@ -10,19 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 
-type Priority = "low" | "medium" | "high"
-type TaskStatus = "pending" | "in_progress" | "done" | "archived"
-
-interface Task {
-  _id: Id<"task">
-  name: string
-  description?: string
-  date: number
-  priority: Priority
-  status: TaskStatus
-  spaceId?: Id<"space">
-  goalId?: Id<"goal">
-}
+type Task = Doc<"task">
 
 type PriorityInboxProps = {
   userId: string
@@ -33,7 +21,7 @@ type PriorityInboxProps = {
   onSuccess?: () => void
 }
 
-const priorityColors: Record<Priority, string> = {
+const priorityColors: Record<NonNullable<Task["priority"]>, string> = {
   low: "bg-blue-500",
   medium: "bg-yellow-500",
   high: "bg-red-500",
@@ -88,7 +76,7 @@ export function PriorityInbox({
   const deleteTask = useDeleteTaskMutation()
   const { data: unscheduledTasksData, isPending: isLoading } = useUnscheduledTasksQuery(userId)
 
-  const unscheduledTasks = (unscheduledTasksData ?? []) as Task[]
+  const unscheduledTasks = unscheduledTasksData ?? []
   const filteredTasks = spaceId ? unscheduledTasks.filter(t => t.spaceId === spaceId) : unscheduledTasks
 
   if (isLoading) {
@@ -96,7 +84,7 @@ export function PriorityInbox({
   }
 
   function handleToggleComplete(task: Task) {
-    const newStatus: TaskStatus = task.status === "done" ? "pending" : "done"
+    const newStatus = task.status === "done" ? "pending" : "done"
     void updateTask.mutateAsync({ taskId: task._id, status: newStatus }).then(() => {
       onSuccess?.()
     })

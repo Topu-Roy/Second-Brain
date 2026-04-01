@@ -45,8 +45,12 @@ export default function Home() {
     void queryClient.invalidateQueries({ queryKey: ["convex-query:api.notes.listNotes"] })
   }
 
-  const todayTasks = todayTasksData ?? []
-  const upcomingTasks = upcomingTasksData ?? []
+  const todayTasks = (todayTasksData ?? []).filter(
+    t => t.status === "pending" || t.status === "in_progress" || t.status === "done" || t.status === "archived"
+  )
+  const upcomingTasks = (upcomingTasksData ?? []).filter(
+    t => t.status === "pending" || t.status === "in_progress" || t.status === "done" || t.status === "archived"
+  )
 
   if (isLoading) {
     return (

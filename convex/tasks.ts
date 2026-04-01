@@ -118,6 +118,10 @@ export const listTasksByStatus = query({
 
     let tasks = await tasksQuery.filter(q => q.neq(q.field("taskType"), "template")).collect()
 
+    tasks = tasks.filter(
+      t => t.status === "pending" || t.status === "in_progress" || t.status === "done" || t.status === "archived"
+    )
+
     if (args.search) {
       const searchLower = args.search.toLowerCase()
       tasks = tasks.filter(
@@ -139,8 +143,9 @@ export const listTasksByStatus = query({
     }
 
     for (const task of tasks) {
-      if (columns[task.status]) {
-        columns[task.status].push(task)
+      const status = task.status as keyof typeof columns
+      if (status in columns) {
+        columns[status].push(task)
       }
     }
 
@@ -359,6 +364,16 @@ export const updateTaskStatus = mutation({
   },
   handler: async (ctx, args) => {
     await ctx.db.patch("task", args.taskId, { status: args.status, updatedAt: Date.now() })
+  },
+})
+
+export const updateTaskOrder = mutation({
+  args: {
+    taskId: v.id("task"),
+    newOrder: v.number(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch("task", args.taskId, { order: args.newOrder, updatedAt: Date.now() })
   },
 })
 

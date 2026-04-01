@@ -36,6 +36,8 @@ const statusConfig = {
   in_progress: { label: "In Progress", variant: "default" as const },
   done: { label: "Done", variant: "secondary" as const },
   archived: { label: "Archived", variant: "outline" as const },
+  dismiss: { label: "Dismissed", variant: "outline" as const },
+  missed: { label: "Missed", variant: "destructive" as const },
 }
 
 const formatDate = (timestamp: number) => dayjs(timestamp).format("MMM D, YYYY")

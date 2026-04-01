@@ -9,7 +9,6 @@ import {
   useUpdateTaskMutation,
   type Priority,
   type Task,
-  type TaskStatus,
 } from "@/hooks/task/queries"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,6 +23,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+
+type KanbanStatus = "pending" | "in_progress" | "done" | "archived"
 
 type EditTaskDialogProps = {
   task: Task
@@ -172,7 +173,7 @@ export function EditTaskDialog({ task, open, onOpenChange, onSuccess }: EditTask
           endTime: formData.endTime ? new Date(`2000-01-01T${formData.endTime}`).getTime() : undefined,
           isAllDay: formData.isAllDay,
           priority: formData.priority,
-          status: formData.status,
+          status: formData.status as "pending" | "in_progress" | "done" | "archived",
           recurrence: recurrenceData,
         })
         toast.success("Task updated successfully")
@@ -186,7 +187,7 @@ export function EditTaskDialog({ task, open, onOpenChange, onSuccess }: EditTask
           endTime: formData.endTime ? new Date(`2000-01-01T${formData.endTime}`).getTime() : undefined,
           isAllDay: formData.isAllDay,
           priority: formData.priority,
-          status: formData.status,
+          status: formData.status as "pending" | "in_progress" | "done" | "archived",
         })
 
         if (isInstance) {
@@ -313,7 +314,7 @@ export function EditTaskDialog({ task, open, onOpenChange, onSuccess }: EditTask
                 <Label htmlFor="edit-status">Status</Label>
                 <Select
                   value={formData.status}
-                  onValueChange={val => setFormData({ ...formData, status: val as TaskStatus })}
+                  onValueChange={val => setFormData({ ...formData, status: val as KanbanStatus })}
                 >
                   <SelectTrigger id="edit-status">
                     <SelectValue />

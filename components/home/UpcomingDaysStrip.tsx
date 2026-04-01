@@ -1,17 +1,9 @@
 "use client"
 
-import { type Id } from "@/convex/_generated/dataModel"
+import { type Doc } from "@/convex/_generated/dataModel"
 import { Skeleton } from "@/components/ui/skeleton"
 
-type Priority = "low" | "medium" | "high"
-
-interface Task {
-  _id: Id<"task">
-  name: string
-  date: number
-  priority: Priority
-  status: "pending" | "in_progress" | "done" | "archived"
-}
+type Task = Doc<"task">
 
 type UpcomingDaysStripProps = {
   tasks: Task[]

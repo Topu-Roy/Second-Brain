@@ -1,6 +1,6 @@
 "use client"
 
-import { type Id } from "@/convex/_generated/dataModel"
+import { type Doc, type Id } from "@/convex/_generated/dataModel"
 import { Info, Repeat } from "lucide-react"
 import { useUpdateTaskMutation } from "@/hooks/task/queries"
 import { Badge } from "@/components/ui/badge"
@@ -8,23 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
-type Priority = "low" | "medium" | "high"
-type TaskStatus = "pending" | "in_progress" | "done" | "archived"
-
-interface Task {
-  _id: Id<"task">
-  name: string
-  date: number
-  priority: Priority
-  status: TaskStatus
-  taskType?: "standalone" | "template" | "instance"
-  recurringTaskId?: Id<"task">
-  recurrence?: {
-    frequency: "daily" | "weekly" | "monthly" | "yearly"
-    interval?: number
-    daysOfWeek?: string[]
-  }
-}
+type Task = Doc<"task">
 
 type RecurringTasksStripProps = {
   tasks: Task[]
@@ -91,7 +75,7 @@ export function RecurringTasksStrip({ tasks, onTaskClick, onSuccess, isLoading }
   )
 
   function handleToggleComplete(task: Task) {
-    const newStatus: TaskStatus = task.status === "done" ? "pending" : "done"
+    const newStatus = task.status === "done" ? "pending" : "done"
     void updateTask.mutateAsync({ taskId: task._id, status: newStatus }).then(() => {
       onSuccess?.()
     })

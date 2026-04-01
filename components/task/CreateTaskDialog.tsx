@@ -3,12 +3,7 @@
 import { useState } from "react"
 import { Plus, Repeat } from "lucide-react"
 import { toast } from "sonner"
-import {
-  useCreateRecurringTaskMutation,
-  useCreateTaskMutation,
-  type Priority,
-  type TaskStatus,
-} from "@/hooks/task/queries"
+import { useCreateRecurringTaskMutation, useCreateTaskMutation, type Priority } from "@/hooks/task/queries"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -21,6 +16,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+
+type KanbanStatus = "pending" | "in_progress" | "done" | "archived"
 
 type CreateTaskDialogProps = {
   userId: string
@@ -76,7 +73,7 @@ export function CreateTaskDialog({
     endTime: "",
     isAllDay: false,
     priority: "medium" as Priority,
-    status: "pending" as TaskStatus,
+    status: "pending" as KanbanStatus,
   })
 
   const [recurrence, setRecurrence] = useState({
@@ -332,7 +329,7 @@ export function CreateTaskDialog({
                 <Label htmlFor="status">Status</Label>
                 <Select
                   value={formData.status}
-                  onValueChange={val => setFormData({ ...formData, status: val as TaskStatus })}
+                  onValueChange={val => setFormData({ ...formData, status: val as KanbanStatus })}
                 >
                   <SelectTrigger id="status">
                     <SelectValue />

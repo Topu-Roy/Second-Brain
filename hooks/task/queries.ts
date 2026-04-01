@@ -2,13 +2,11 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { api } from "@/convex/_generated/api"
-import { type Id } from "@/convex/_generated/dataModel"
+import { type Doc, type Id } from "@/convex/_generated/dataModel"
 import { convexQuery, useConvexMutation } from "@convex-dev/react-query"
 
-type TaskStatus = "pending" | "in_progress" | "done" | "archived"
+type TaskStatus = Doc<"task">["status"]
 type Priority = "low" | "medium" | "high"
-
-type TaskTime = { isAllDay: true } | { startTime: number; endTime?: number }
 
 type Recurrence =
   | { frequency: "daily"; interval?: number; endDate?: number; maxOccurrences?: number }
@@ -16,24 +14,7 @@ type Recurrence =
   | { frequency: "monthly"; endDate?: number; maxOccurrences?: number }
   | { frequency: "yearly"; endDate?: number; maxOccurrences?: number }
 
-interface Task {
-  _id: Id<"task">
-  name: string
-  description?: string
-  date: number
-  taskTime: TaskTime
-  priority: Priority
-  status: TaskStatus
-  order: number
-  updatedAt: number
-  userId: string
-  goalId?: Id<"goal">
-  spaceId?: Id<"space">
-  parentId?: Id<"task">
-  taskType?: "standalone" | "template" | "instance"
-  recurringTaskId?: Id<"task">
-  recurrence?: Recurrence
-}
+type Task = Doc<"task">
 
 export function useListTasksQuery(
   userId: string,
@@ -120,6 +101,12 @@ export function useDeleteRecurringTaskMutation() {
 export function useUpdateTaskStatusMutation() {
   return useMutation({
     mutationFn: useConvexMutation(api.tasks.updateTaskStatus),
+  })
+}
+
+export function useUpdateTaskOrderMutation() {
+  return useMutation({
+    mutationFn: useConvexMutation(api.tasks.updateTaskOrder),
   })
 }
 

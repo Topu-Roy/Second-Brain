@@ -1,36 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import { type Id } from "@/convex/_generated/dataModel"
+import { type Doc, type Id } from "@/convex/_generated/dataModel"
 import { Repeat } from "lucide-react"
 import { useUpdateTaskMutation } from "@/hooks/task/queries"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 
-type TaskStatus = "pending" | "in_progress" | "done" | "archived"
-type Priority = "low" | "medium" | "high"
-
-type TaskTime = { isAllDay?: boolean; startTime?: number; endTime?: number }
-
-interface Task {
-  _id: Id<"task">
-  name: string
-  description?: string
-  date: number
-  taskTime: TaskTime
-  priority: Priority
-  status: TaskStatus
-  order?: number
-  updatedAt: number
-  userId: string
-  goalId?: Id<"goal">
-  spaceId?: Id<"space">
-  parentId?: Id<"task">
-  taskType?: "standalone" | "template" | "instance"
-  recurringTaskId?: Id<"task">
-  recurrence?: Record<string, unknown>
-}
+type Task = Doc<"task">
 
 type TimeBasedTaskViewProps = {
   tasks: Task[]
@@ -39,7 +17,7 @@ type TimeBasedTaskViewProps = {
   isLoading?: boolean
 }
 
-const priorityColors: Record<Priority, string> = {
+const priorityColors: Record<NonNullable<Task["priority"]>, string> = {
   low: "bg-blue-500",
   medium: "bg-yellow-500",
   high: "bg-red-500",
@@ -115,7 +93,7 @@ export function TimeBasedTaskView({ tasks, onTaskClick, onSuccess, isLoading }: 
   const completedTasks = tasks.filter(t => t.status === "done" || t.status === "archived")
 
   function handleToggleComplete(task: Task) {
-    const newStatus: TaskStatus = task.status === "done" ? "pending" : "done"
+    const newStatus = task.status === "done" ? "pending" : "done"
     void updateTask.mutateAsync({ taskId: task._id, status: newStatus }).then(() => {
       onSuccess?.()
     })

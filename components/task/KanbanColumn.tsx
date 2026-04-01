@@ -1,7 +1,6 @@
 "use client"
 
-import { useDroppable } from "@dnd-kit/core"
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
+import { useDroppable } from "@dnd-kit/react"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -14,17 +13,17 @@ type KanbanColumnProps = {
   count: number
 }
 
-export function KanbanColumn({ id, title, taskIds, children, count }: KanbanColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({
+export function KanbanColumn({ id, title, children, count }: KanbanColumnProps) {
+  const { ref, isDropTarget } = useDroppable({
     id,
   })
 
   return (
     <div
-      ref={setNodeRef}
+      ref={ref}
       className={cn(
         "flex h-full min-h-[200px] flex-col rounded-lg border bg-muted/30 transition-colors",
-        isOver ? "ring-2 ring-primary" : null
+        isDropTarget ? "ring-2 ring-primary" : null
       )}
     >
       <div className="flex items-center justify-between border-b p-3">
@@ -35,11 +34,7 @@ export function KanbanColumn({ id, title, taskIds, children, count }: KanbanColu
           </Badge>
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-2">
-        <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
-          {children}
-        </SortableContext>
-      </div>
+      <div className="flex flex-1 flex-col gap-2 p-2">{children}</div>
     </div>
   )
 }
