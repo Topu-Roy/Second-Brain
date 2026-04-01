@@ -93,6 +93,18 @@ export const createGoal = mutation({
       ...args,
       updatedAt: Date.now(),
     })
+
+    await ctx.db.insert("activity", {
+      userId: args.userId,
+      type: "goal_created",
+      entityType: "goal",
+      entityId: goalId,
+      entityName: args.name,
+      description: args.description,
+      priority: args.priority,
+      createdAt: Date.now(),
+    })
+
     return goalId
   },
 })
@@ -112,7 +124,25 @@ export const updateGoal = mutation({
   },
   handler: async (ctx, args) => {
     const { goalId, ...updates } = args
+    const existing = await ctx.db.get("goal", goalId)
+    if (!existing) return
+
     await ctx.db.patch("goal", goalId, { ...updates, updatedAt: Date.now() })
+
+    if (updates.status && updates.status !== existing.status) {
+      const activityType = updates.status === "done" ? "goal_completed" : "goal_status_changed"
+      await ctx.db.insert("activity", {
+        userId: existing.userId,
+        type: activityType,
+        entityType: "goal",
+        entityId: goalId,
+        entityName: updates.name ?? existing.name,
+        fromStatus: existing.status,
+        toStatus: updates.status,
+        priority: existing.priority,
+        createdAt: Date.now(),
+      })
+    }
   },
 })
 

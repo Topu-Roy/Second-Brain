@@ -29,6 +29,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "convex": "^1.33.1",
+    "date-fns": "^4.1.0",
     "dayjs": "^1.11.20",
     "jotai": "^2.18.1",
     "lucide-react": "^0.577.0",

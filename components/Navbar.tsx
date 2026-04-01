@@ -1,6 +1,6 @@
 "use client"
 
-import { FileText, Home, ListTodo, Settings, User } from "lucide-react"
+import { Clock, FileText, Home, ListTodo, Settings, User } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { authClient } from "@/lib/auth-client"
@@ -11,6 +11,7 @@ const navItems = [
   { href: "/", label: "Home", icon: Home },
   { href: "/tasks", label: "Tasks", icon: ListTodo },
   { href: "/notes", label: "Notes", icon: FileText },
+  { href: "/history", label: "History", icon: Clock },
   { href: "/profile", label: "Profile", icon: User },
   { href: "/admin", label: "Admin", icon: Settings },
 ]

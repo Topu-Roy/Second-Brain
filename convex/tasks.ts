@@ -239,6 +239,18 @@ export const createTask = mutation({
       recurringTaskId: undefined,
       recurrence: undefined,
     })
+
+    await ctx.db.insert("activity", {
+      userId: args.userId,
+      type: "task_created",
+      entityType: "task",
+      entityId: taskId,
+      entityName: args.name,
+      description: args.description,
+      priority: args.priority,
+      createdAt: Date.now(),
+    })
+
     return taskId
   },
 })
@@ -363,7 +375,31 @@ export const updateTaskStatus = mutation({
     status: v.union(v.literal("pending"), v.literal("in_progress"), v.literal("done"), v.literal("archived")),
   },
   handler: async (ctx, args) => {
+    const existing = await ctx.db.get("task", args.taskId)
+    if (!existing) return
+
     await ctx.db.patch("task", args.taskId, { status: args.status, updatedAt: Date.now() })
+
+    if (args.status !== existing.status) {
+      const newStatus = args.status as string
+      let activityType: "task_completed" | "task_missed" | "task_dismissed" | "task_status_changed" =
+        "task_status_changed"
+      if (newStatus === "done") activityType = "task_completed"
+      else if (newStatus === "missed") activityType = "task_missed"
+      else if (newStatus === "dismiss") activityType = "task_dismissed"
+
+      await ctx.db.insert("activity", {
+        userId: existing.userId,
+        type: activityType,
+        entityType: "task",
+        entityId: args.taskId,
+        entityName: existing.name,
+        fromStatus: existing.status,
+        toStatus: newStatus,
+        priority: existing.priority,
+        createdAt: Date.now(),
+      })
+    }
   },
 })
 
@@ -393,7 +429,31 @@ export const updateTask = mutation({
   },
   handler: async (ctx, args) => {
     const { taskId, ...updates } = args
+    const existing = await ctx.db.get("task", taskId)
+    if (!existing) return
+
     await ctx.db.patch("task", taskId, { ...updates, updatedAt: Date.now() })
+
+    if (updates.status && updates.status !== existing.status) {
+      const newStatus = updates.status as string
+      let activityType: "task_completed" | "task_missed" | "task_dismissed" | "task_status_changed" =
+        "task_status_changed"
+      if (newStatus === "done") activityType = "task_completed"
+      else if (newStatus === "missed") activityType = "task_missed"
+      else if (newStatus === "dismiss") activityType = "task_dismissed"
+
+      await ctx.db.insert("activity", {
+        userId: existing.userId,
+        type: activityType,
+        entityType: "task",
+        entityId: taskId,
+        entityName: existing.name,
+        fromStatus: existing.status,
+        toStatus: newStatus,
+        priority: existing.priority,
+        createdAt: Date.now(),
+      })
+    }
   },
 })
 

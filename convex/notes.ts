@@ -98,6 +98,17 @@ export const createNote = mutation({
       createdAt: now,
       updatedAt: now,
     })
+
+    await ctx.db.insert("activity", {
+      userId: args.userId,
+      type: "note_created",
+      entityType: "note",
+      entityId: noteId,
+      entityName: args.title,
+      description: args.content.slice(0, 100),
+      createdAt: now,
+    })
+
     return noteId
   },
 })
@@ -113,7 +124,20 @@ export const updateNote = mutation({
   },
   handler: async (ctx, args) => {
     const { noteId, ...updates } = args
+    const existing = await ctx.db.get("note", noteId)
+    if (!existing) return
+
     await ctx.db.patch("note", noteId, { ...updates, updatedAt: Date.now() })
+
+    await ctx.db.insert("activity", {
+      userId: existing.userId,
+      type: "note_edited",
+      entityType: "note",
+      entityId: noteId,
+      entityName: updates.title ?? existing.title,
+      description: (updates.content ?? existing.content).slice(0, 100),
+      createdAt: Date.now(),
+    })
   },
 })
 

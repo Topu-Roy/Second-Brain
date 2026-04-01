@@ -162,6 +162,38 @@ export const tables = {
       searchField: "content",
       filterFields: ["userId", "spaceId"],
     }),
+
+  activity: defineTable({
+    userId: v.string(),
+    type: v.union(
+      v.literal("task_created"),
+      v.literal("task_completed"),
+      v.literal("task_missed"),
+      v.literal("task_dismissed"),
+      v.literal("task_status_changed"),
+      v.literal("recurring_instance_completed"),
+      v.literal("recurring_instance_missed"),
+      v.literal("recurring_instance_created"),
+      v.literal("note_created"),
+      v.literal("note_edited"),
+      v.literal("goal_created"),
+      v.literal("goal_completed"),
+      v.literal("goal_status_changed")
+    ),
+    entityType: v.union(v.literal("task"), v.literal("note"), v.literal("goal")),
+    entityId: v.string(),
+    entityName: v.optional(v.string()),
+    description: v.optional(v.string()),
+    fromStatus: v.optional(v.string()),
+    toStatus: v.optional(v.string()),
+    priority: v.optional(priorityValidator),
+    spaceId: v.optional(v.id("space")),
+    goalId: v.optional(v.id("goal")),
+    taskId: v.optional(v.id("task")),
+    createdAt: v.number(),
+  })
+    .index("by_userId_createdAt", ["userId", "createdAt"])
+    .index("by_userId_type", ["userId", "type"]),
 }
 
 const schema = defineSchema(tables)
