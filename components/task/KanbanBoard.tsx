@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
+import { CreateTaskDialog } from "./CreateTaskDialog"
 import { KanbanColumn, KanbanColumnSkeleton } from "./KanbanColumn"
 import { TaskCard } from "./TaskCard"
 
@@ -41,8 +42,11 @@ export function KanbanBoard({ userId }: { userId: string }) {
   const [search, setSearch] = useState("")
   const [priorityFilter, setPriorityFilter] = useState<string>("all")
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
-  const [clientBoard, setClientBoard] = useState<TasksByStatus>(emptyBoard)
+  const [optimisticUpdate, setOptimisticUpdate] = useState<{
+    taskId: string
+    fromStatus: TaskStatus
+    toStatus: TaskStatus
+  } | null>(null)
 
   const {
     data: serverBoard,
@@ -53,10 +57,21 @@ export function KanbanBoard({ userId }: { userId: string }) {
   } = useListTasksByStatusQuery(userId, search || undefined, priorityFilter !== "all" ? priorityFilter : undefined)
   const updateStatusMutation = useUpdateTaskStatusMutation()
 
-  if (!hasLoadedOnce && serverBoard) {
-    setClientBoard(serverBoard)
-    setHasLoadedOnce(true)
-  }
+  const board = serverBoard ?? emptyBoard
+
+  const displayBoard: TasksByStatus = optimisticUpdate
+    ? {
+        ...board,
+        [optimisticUpdate.fromStatus]: board[optimisticUpdate.fromStatus].filter(
+          t => t._id !== optimisticUpdate.taskId
+        ),
+        [optimisticUpdate.toStatus]: [
+          ...board[optimisticUpdate.toStatus],
+          board[optimisticUpdate.fromStatus].find(t => t._id === optimisticUpdate.taskId) ??
+            ({ _id: optimisticUpdate.taskId } as Task),
+        ],
+      }
+    : board
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -69,8 +84,8 @@ export function KanbanBoard({ userId }: { userId: string }) {
     })
   )
 
-  const findTask = (id: string, board: TasksByStatus): Task | undefined => {
-    for (const columnTasks of Object.values(board)) {
+  const findTask = (id: string, boardData: TasksByStatus): Task | undefined => {
+    for (const columnTasks of Object.values(boardData)) {
       const found = columnTasks.find(t => t._id === id)
       if (found) return found
     }
@@ -90,11 +105,11 @@ export function KanbanBoard({ userId }: { userId: string }) {
     const activeId = active.id as string
     const overId = over.id as string
 
-    const activeTask = findTask(activeId, clientBoard)
+    const activeTask = findTask(activeId, displayBoard)
     if (!activeTask) return
 
     const overColumn = COLUMNS.find(c => c.id === overId)
-    const overTask = findTask(overId, clientBoard)
+    const overTask = findTask(overId, displayBoard)
 
     let newStatus: TaskStatus | null = null
 
@@ -105,89 +120,22 @@ export function KanbanBoard({ userId }: { userId: string }) {
     }
 
     if (newStatus && newStatus !== activeTask.status) {
-      setClientBoard(prev => {
-        const oldColumn = prev[activeTask.status].filter(t => t._id !== activeId)
-        const newColumn = [...prev[newStatus], { ...activeTask, status: newStatus }]
-        return {
-          ...prev,
-          [activeTask.status]: oldColumn,
-          [newStatus]: newColumn,
-        }
-      })
+      setOptimisticUpdate({ taskId: activeTask._id, fromStatus: activeTask.status, toStatus: newStatus })
 
       void updateStatusMutation
         .mutateAsync({ taskId: activeTask._id, status: newStatus })
         .then(() => {
+          setOptimisticUpdate(null)
           void refetch()
         })
         .catch(() => {
+          setOptimisticUpdate(null)
           void refetch()
         })
     }
   }
 
-  if (isPending && !hasLoadedOnce) {
-    return (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-        {COLUMNS.map(column => (
-          <KanbanColumnSkeleton key={column.id} />
-        ))}
-      </div>
-    )
-  }
-
-  if (isError) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12">
-        <p className="text-muted-foreground">Failed to load tasks.</p>
-        <Button variant="outline" className="mt-4" onClick={() => void refetch()}>
-          Try again
-        </Button>
-      </div>
-    )
-  }
-
-  const totalTasks = Object.values(clientBoard).reduce((sum, columnTasks) => sum + columnTasks.length, 0)
-
-  if (totalTasks === 0) {
-    return (
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-64">
-            <Input
-              placeholder="Search tasks..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="w-full pr-8"
-            />
-            {isFetching ? (
-              <div className="absolute top-1/2 right-2 -translate-y-1/2">
-                <Spinner className="h-4 w-4" />
-              </div>
-            ) : null}
-          </div>
-          <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Priority" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Priority</SelectItem>
-              <SelectItem value="low">Low</SelectItem>
-              <SelectItem value="medium">Medium</SelectItem>
-              <SelectItem value="high">High</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <p className="text-muted-foreground">
-            {search || priorityFilter !== "all"
-              ? "No tasks match your filters."
-              : "No tasks yet. Create one to get started."}
-          </p>
-        </div>
-      </div>
-    )
-  }
+  const totalTasks = Object.values(displayBoard).reduce((sum, columnTasks) => sum + columnTasks.length, 0)
 
   return (
     <div className="flex flex-col gap-4">
@@ -216,47 +164,71 @@ export function KanbanBoard({ userId }: { userId: string }) {
             <SelectItem value="high">High</SelectItem>
           </SelectContent>
         </Select>
+        <CreateTaskDialog userId={userId} onSuccess={() => void refetch()} />
       </div>
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-      >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-          {COLUMNS.map(column => {
-            const columnTasks = clientBoard[column.id] || []
-            return (
-              <KanbanColumn
-                key={column.id}
-                id={column.id}
-                title={column.title}
-                taskIds={columnTasks.map(t => t._id)}
-                count={columnTasks.length}
-              >
-                {columnTasks.map(task => (
-                  <TaskCard key={task._id} task={task} />
-                ))}
-                {columnTasks.length === 0 ? (
-                  <div className="flex flex-1 items-center justify-center py-8 text-sm text-muted-foreground">
-                    No tasks
-                  </div>
-                ) : null}
-              </KanbanColumn>
-            )
-          })}
+      {isError ? (
+        <div className="flex flex-col items-center justify-center py-12">
+          <p className="text-muted-foreground">Failed to load tasks.</p>
+          <Button variant="outline" className="mt-4" onClick={() => void refetch()}>
+            Try again
+          </Button>
         </div>
+      ) : isPending ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+          {COLUMNS.map(column => (
+            <KanbanColumnSkeleton key={column.id} />
+          ))}
+        </div>
+      ) : totalTasks === 0 ? (
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <p className="text-muted-foreground">
+            {search || priorityFilter !== "all"
+              ? "No tasks match your filters."
+              : "No tasks yet. Create one to get started."}
+          </p>
+        </div>
+      ) : (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+        >
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+            {COLUMNS.map(column => {
+              const columnTasks = displayBoard[column.id] || []
+              return (
+                <KanbanColumn
+                  key={column.id}
+                  id={column.id}
+                  title={column.title}
+                  taskIds={columnTasks.map(t => t._id)}
+                  count={columnTasks.length}
+                >
+                  {columnTasks.map(task => (
+                    <TaskCard key={task._id} task={task} />
+                  ))}
+                  {columnTasks.length === 0 ? (
+                    <div className="flex flex-1 items-center justify-center py-8 text-sm text-muted-foreground">
+                      No tasks
+                    </div>
+                  ) : null}
+                </KanbanColumn>
+              )
+            })}
+          </div>
 
-        <DragOverlay>
-          {activeId
-            ? (() => {
-                const task = findTask(activeId, clientBoard)
-                return task ? <TaskCard task={task} isDragging /> : null
-              })()
-            : null}
-        </DragOverlay>
-      </DndContext>
+          <DragOverlay>
+            {activeId
+              ? (() => {
+                  const task = findTask(activeId, displayBoard)
+                  return task ? <TaskCard task={task} isDragging /> : null
+                })()
+              : null}
+          </DragOverlay>
+        </DndContext>
+      )}
     </div>
   )
 }

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useSortable } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { GripVertical, MoreHorizontal } from "lucide-react"
+import { MoreHorizontal } from "lucide-react"
 import { toast } from "sonner"
 import {
   useDeleteTaskMutation,
@@ -84,29 +84,26 @@ export function TaskCard({ task, isDragging = false }: TaskCardProps) {
       <div
         ref={setNodeRef}
         style={style}
-        className={`rounded-lg border bg-background p-3 shadow-sm transition-shadow hover:shadow-md ${isDragging ? "opacity-50" : ""}`}
+        className={`rounded-lg border bg-background p-3 shadow-sm transition-shadow hover:shadow-md ${isDragging ? "opacity-50" : "cursor-grab active:cursor-grabbing"}`}
+        {...attributes}
+        {...listeners}
       >
         <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-start gap-1">
-            <button
-              type="button"
-              className="mt-0.5 cursor-grab text-muted-foreground hover:text-foreground"
-              aria-label={`Drag to reorder ${task.name}`}
-              {...attributes}
-              {...listeners}
-            >
-              <GripVertical className="h-4 w-4" />
-            </button>
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-medium">{task.name}</div>
-              {task.description ? (
-                <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">{task.description}</div>
-              ) : null}
-            </div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-medium">{task.name}</div>
+            {task.description ? (
+              <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">{task.description}</div>
+            ) : null}
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" aria-label="Task actions">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 shrink-0"
+                aria-label="Task actions"
+                onClick={e => e.stopPropagation()}
+              >
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
