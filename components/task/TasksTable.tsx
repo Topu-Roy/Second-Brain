@@ -7,7 +7,7 @@ import {
   taskSearchAtom,
   taskStatusFilterAtom,
 } from "@/store/taskTable"
-import dayjs from "dayjs"
+import { format } from "date-fns"
 import { useAtom, useAtomValue } from "jotai"
 import { Calendar, Clock, Repeat } from "lucide-react"
 import { useListTasksQuery, type Task } from "@/hooks/task/queries"
@@ -40,8 +40,8 @@ const statusConfig = {
   missed: { label: "Missed", variant: "destructive" as const },
 }
 
-const formatDate = (timestamp: number) => dayjs(timestamp).format("MMM D, YYYY")
-const formatTime = (timestamp: number) => dayjs(timestamp).format("h:mm A")
+const formatDate = (timestamp: number) => format(timestamp, "MMM d, yyyy")
+const formatTime = (timestamp: number) => format(timestamp, "h:mm a")
 
 function getTaskTimes(task: Task): { isAllDay: boolean; startTime?: number; endTime?: number } {
   const tt = task.taskTime as { isAllDay?: boolean; startTime?: number; endTime?: number }
