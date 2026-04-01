@@ -5,7 +5,9 @@ const statusValidator = v.union(
   v.literal("pending"),
   v.literal("in_progress"),
   v.literal("done"),
-  v.literal("archived")
+  v.literal("archived"),
+  v.literal("dismiss"),
+  v.literal("missed")
 )
 const priorityValidator = v.union(v.literal("low"), v.literal("medium"), v.literal("high"))
 const tagTypeValidator = v.union(v.literal("task"), v.literal("goal"), v.literal("note"), v.literal("space"))
