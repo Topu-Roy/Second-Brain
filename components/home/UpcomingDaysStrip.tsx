@@ -30,7 +30,7 @@ function UpcomingDaysSkeleton() {
       <Skeleton className="h-6 w-20" />
       <div className="flex gap-2 overflow-x-auto pb-2">
         {Array.from({ length: 7 }).map((_, i) => (
-          <div key={i} className="flex min-w-[3.5rem] flex-col items-center rounded-lg p-3">
+          <div key={i} className="flex min-w-14 flex-col items-center rounded-lg p-3">
             <Skeleton className="mb-1 h-3 w-8" />
             <Skeleton className="mb-1 h-5 w-6" />
             <Skeleton className="h-2 w-2 rounded-full" />
@@ -82,7 +82,7 @@ export function UpcomingDaysStrip({ tasks, selectedDate, onSelectDate, isLoading
           <button
             key={day.date}
             onClick={() => onSelectDate(selectedDate === day.date ? null : day.date)}
-            className={`flex min-w-[3.5rem] flex-col items-center rounded-lg p-3 transition-colors ${
+            className={`flex min-w-14 flex-col items-center rounded-lg p-3 transition-colors ${
               selectedDate === day.date
                 ? "bg-primary text-primary-foreground"
                 : day.isToday

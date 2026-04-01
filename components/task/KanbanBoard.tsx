@@ -46,7 +46,7 @@ export function KanbanBoard({ userId }: { userId: string }) {
   const updateStatusMutation = useUpdateTaskStatusMutation()
   const updateOrderMutation = useUpdateTaskOrderMutation()
 
-  const board = (serverBoard ?? emptyBoard) as TasksByStatus
+  const board = serverBoard ?? emptyBoard
   const displayBoard = optimisticBoard ?? board
 
   const findTask = (id: string, boardData: TasksByStatus): Task | undefined => {

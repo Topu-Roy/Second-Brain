@@ -1,4 +1,5 @@
 import { v } from "convex/values"
+import { config } from "../config"
 import { internal } from "./_generated/api"
 import { internalMutation, mutation, query } from "./_generated/server"
 
@@ -121,6 +122,10 @@ export const listTasksByStatus = query({
     tasks = tasks.filter(
       t => t.status === "pending" || t.status === "in_progress" || t.status === "done" || t.status === "archived"
     )
+
+    // Auto-hide done tasks older than configured hours
+    const cutoff = Date.now() - config.kanban.autoHideDoneHours * 60 * 60 * 1000
+    tasks = tasks.filter(t => t.status !== "done" || t.updatedAt >= cutoff)
 
     if (args.search) {
       const searchLower = args.search.toLowerCase()
